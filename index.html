@@ -1,0 +1,1936 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PWI Ejendomme — Opgavestyring 2026</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- SheetJS til import og eksport af .xlsx / .csv -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              900: '#0F172A',
+              800: '#1E293B',
+              700: '#334155'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F1F5F9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+    /* Drag and drop highlight */
+    .kanban-dropzone.drag-over {
+      background-color: #EFF6FF;
+      border-color: #3B82F6;
+    }
+    /* Print / PDF styling */
+    @media print {
+      body {
+        background: #FFFFFF !important;
+        color: #000000 !important;
+        font-size: 11px !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      .shadow-sm, .shadow-md, .shadow-xl {
+        box-shadow: none !important;
+      }
+      .print-break-avoid {
+        break-inside: avoid;
+      }
+      .accordion-content {
+        display: block !important;
+        max-height: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-slate-900 selection:text-white">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="no-print fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="no-print sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between py-3.5 gap-3">
+        <!-- Brand -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shadow-sm shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900">PWI Ejendomme</h1>
+              <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">2026</span>
+            </div>
+            <p class="text-xs text-slate-500 font-medium">Drift, vedligehold & projektstyring</p>
+          </div>
+        </div>
+
+        <!-- Primary Actions -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Map direkte til Excel-fil på server / drev -->
+          <button id="map-excel-btn" onclick="openMapExcelModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-emerald-950 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300/90 transition shadow-sm" title="Kobl direkte til en .xlsx-fil på netværksdrev, server eller OneDrive">
+            <svg class="w-4 h-4 text-emerald-700" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+            </svg>
+            <span id="map-excel-btn-text">Map til Excel-fil</span>
+          </button>
+
+          <!-- Import Excel -->
+          <label for="excel-upload" class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 hover:border-slate-300 transition shadow-sm" title="Indlæs opdateret Excel- eller CSV-fil">
+            <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            <span>Importer Excel</span>
+            <input id="excel-upload" type="file" accept=".xlsx,.xls,.csv" class="hidden" />
+          </label>
+
+          <!-- Export Excel -->
+          <button onclick="exportToExcel()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 hover:border-slate-300 transition shadow-sm" title="Download opdateret liste som Excel (.xlsx)">
+            <svg class="w-4 h-4 text-sky-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span>Eksporter .xlsx</span>
+          </button>
+
+          <!-- Print / PDF -->
+          <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 hover:border-slate-300 transition shadow-sm" title="Udskriv eller gem som PDF til ejendomsgennemgang">
+            <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+            </svg>
+            <span class="hidden md:inline">Print / PDF</span>
+          </button>
+
+          <!-- New Task Button -->
+          <button onclick="openTaskModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 active:scale-[0.99] transition shadow-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            <span>Ny opgave</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Live Mapped Excel File Status Bar -->
+      <div id="mapped-file-banner" class="hidden pb-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl bg-emerald-950 text-white border border-emerald-800 shadow-sm">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="relative flex h-2.5 w-2.5 shrink-0">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-400"></span>
+            </span>
+            <div class="text-xs truncate">
+              <span class="text-emerald-300 font-semibold">Mappet til fil:</span>
+              <span id="mapped-file-name" class="font-bold text-white ml-1">Opgaver_PWI_Ejendomme.xlsx</span>
+              <span id="mapped-last-saved" class="text-emerald-300/80 ml-2 hidden md:inline">• Klar til synkronisering</span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <!-- Auto-gem toggle -->
+            <label class="inline-flex items-center gap-1.5 cursor-pointer bg-white/10 hover:bg-white/15 px-2.5 py-1 rounded-lg text-[11px] font-semibold select-none transition">
+              <input id="auto-save-excel-toggle" type="checkbox" checked onchange="toggleAutoSaveExcel(this.checked)" class="rounded text-emerald-500 focus:ring-0" />
+              <span>Auto-gem til Excel</span>
+            </label>
+
+            <button onclick="syncNowToMappedExcel(true)" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-500 hover:bg-emerald-400 text-emerald-950 transition">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+              <span>Gem nu</span>
+            </button>
+
+            <button onclick="reloadFromMappedExcel()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white/10 hover:bg-white/20 text-white transition" title="Genindlæs ændringer fra Excel-filen på serveren">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+              <span>Genindlæs</span>
+            </button>
+
+            <button onclick="disconnectMappedExcel()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-400/20 transition">
+              <span>Frakobl</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Print-only Header -->
+  <div class="hidden print-only max-w-7xl mx-auto px-4 pt-4 pb-2 border-b-2 border-slate-900 mb-4">
+    <div class="flex justify-between items-end">
+      <div>
+        <h1 class="text-2xl font-bold text-slate-900">PWI Ejendomme — Opgaveoversigt 2026</h1>
+        <p id="print-subtitle" class="text-xs text-slate-600 mt-1">Ejendomsdrift & Vedligeholdelsesplan</p>
+      </div>
+      <div class="text-right text-xs text-slate-600">
+        <div id="print-date"></div>
+        <div id="print-stats"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Top KPI Dashboard -->
+    <section aria-label="Nøgletal" class="no-print grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+      <!-- Total Opgaver -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total opgaver</span>
+          <span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+          </span>
+        </div>
+        <div class="mt-3">
+          <div id="kpi-total" class="text-2xl sm:text-3xl font-extrabold text-slate-900">48</div>
+          <p id="kpi-filtered-hint" class="text-xs text-slate-500 mt-0.5">Alle registrerede opgaver</p>
+        </div>
+      </div>
+
+      <!-- Udført (OK) -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Udført (OK)</span>
+          <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+          </span>
+        </div>
+        <div class="mt-3">
+          <div class="flex items-baseline gap-2">
+            <span id="kpi-ok" class="text-2xl sm:text-3xl font-extrabold text-emerald-600">0</span>
+            <span id="kpi-ok-pct" class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">0%</span>
+          </div>
+          <div class="w-full bg-slate-100 rounded-full h-1.5 mt-2 overflow-hidden">
+            <div id="kpi-ok-bar" class="bg-emerald-500 h-1.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TODO -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-amber-700">TODO</span>
+          <span class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          </span>
+        </div>
+        <div class="mt-3">
+          <div id="kpi-todo" class="text-2xl sm:text-3xl font-extrabold text-amber-600">0</div>
+          <p class="text-xs text-slate-500 mt-0.5">Afventer opstart</p>
+        </div>
+      </div>
+
+      <!-- I gang / Afventer & Tilbud -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-sky-700">I gang / Tilbud</span>
+          <span class="w-8 h-8 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+          </span>
+        </div>
+        <div class="mt-3">
+          <div class="flex items-baseline gap-2">
+            <span id="kpi-inprogress" class="text-2xl sm:text-3xl font-extrabold text-sky-600">0</span>
+            <span id="kpi-quotes" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-purple-50 text-purple-700 border border-purple-100">0 tilbud</span>
+          </div>
+          <p class="text-xs text-slate-500 mt-0.5">Igangværende / afventer</p>
+        </div>
+      </div>
+
+      <!-- Ejendomme -->
+      <div class="col-span-2 lg:col-span-1 bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Ejendomme</span>
+          <span class="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+          </span>
+        </div>
+        <div class="mt-3">
+          <div id="kpi-properties" class="text-2xl sm:text-3xl font-extrabold text-slate-900">3</div>
+          <p class="text-xs text-slate-500 mt-0.5">Aktive adresser</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Property Quick-Filter Cards -->
+    <section aria-label="Ejendomsoversigt" class="no-print">
+      <div class="flex items-center justify-between mb-2.5">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Hurtigvalg — Ejendomme</h2>
+        <button onclick="resetToOriginalData()" class="text-xs font-medium text-slate-500 hover:text-slate-900 underline decoration-slate-300 hover:decoration-slate-900 transition">
+          Nulstil til original Excel-data
+        </button>
+      </div>
+      <div id="property-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <!-- Populated dynamically via JS -->
+      </div>
+    </section>
+
+    <!-- Search, Filter & View Switcher Bar -->
+    <section aria-label="Filtrering og visning" class="no-print bg-white rounded-2xl p-4 border border-slate-200/80 shadow-sm space-y-3">
+      <div class="flex flex-col lg:flex-row gap-3">
+        <!-- Search Input -->
+        <div class="relative flex-1">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <input
+            id="search-input"
+            type="text"
+            placeholder="Søg i opgaver, noter, sagsnr., lejemål eller håndværker..."
+            class="w-full pl-10 pr-9 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:bg-white focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10 transition"
+          />
+          <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <!-- Dropdown Filters -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 lg:w-auto">
+          <!-- Ejendom -->
+          <select id="filter-ejendom" class="px-3 py-2.5 text-sm font-medium bg-slate-50 border border-slate-200 rounded-xl text-slate-700 focus:outline-none focus:bg-white focus:border-slate-900 transition">
+            <option value="ALL">Alle ejendomme</option>
+          </select>
+
+          <!-- Fagområde / Ressource -->
+          <select id="filter-fag" class="px-3 py-2.5 text-sm font-medium bg-slate-50 border border-slate-200 rounded-xl text-slate-700 focus:outline-none focus:bg-white focus:border-slate-900 transition">
+            <option value="ALL">Alle fagområder</option>
+          </select>
+
+          <!-- Status -->
+          <select id="filter-status" class="px-3 py-2.5 text-sm font-medium bg-slate-50 border border-slate-200 rounded-xl text-slate-700 focus:outline-none focus:bg-white focus:border-slate-900 transition">
+            <option value="ALL">Alle statusser</option>
+            <option value="TODO">TODO (Afventer)</option>
+            <option value="I gang / Afventer">I gang / Afventer</option>
+            <option value="OK">OK (Udført)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Bottom Filter Toolbar: Quick Toggles + View Switcher -->
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-2 border-t border-slate-100">
+        <!-- Quick Filter Pills -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="toggle-tilbud" onclick="toggleQuickFilter('tilbud')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition">
+            <span class="w-2 h-2 rounded-full bg-purple-500"></span>
+            <span>Kun med tilbud</span>
+          </button>
+
+          <button id="toggle-noter" onclick="toggleQuickFilter('noter')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition">
+            <span class="w-2 h-2 rounded-full bg-sky-500"></span>
+            <span>Har noter / links</span>
+          </button>
+
+          <button id="reset-filters-btn" onclick="resetFilters()" class="hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            <span>Ryd filtre</span>
+          </button>
+        </div>
+
+        <!-- 3 View Mode Tabs -->
+        <div class="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200/70 self-start md:self-auto">
+          <button id="view-btn-grouped" onclick="setViewMode('grouped')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-slate-900 shadow-sm">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>
+            <span>Grupperet Liste</span>
+          </button>
+          <button id="view-btn-kanban" onclick="setViewMode('kanban')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"/></svg>
+            <span>Kanban Tavle</span>
+          </button>
+          <button id="view-btn-table" onclick="setViewMode('table')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+            <span>Excel Tabel</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Dynamic Workspace Container -->
+    <section id="workspace-container" aria-label="Opgaveoversigt" class="pb-12">
+      <!-- Rendered dynamically based on active viewMode -->
+    </section>
+
+  </main>
+
+  <!-- Create / Edit Task Modal -->
+  <div id="task-modal" class="no-print hidden fixed inset-0 z-50 overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+    <div class="flex items-end sm:items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+      <!-- Backdrop -->
+      <div onclick="closeTaskModal()" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs transition-opacity"></div>
+
+      <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+
+      <!-- Modal Card -->
+      <div class="relative inline-block align-bottom bg-white rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-xl w-full border border-slate-200">
+        <form id="task-form" onsubmit="saveTask(event)">
+          <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+              </div>
+              <h3 id="modal-title" class="text-base font-bold text-slate-900">Ny opgave</h3>
+            </div>
+            <button type="button" onclick="closeTaskModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 transition">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+          </div>
+
+          <div class="px-6 py-5 space-y-4">
+            <input type="hidden" id="task-id" />
+
+            <!-- Ejendom -->
+            <div>
+              <label for="task-ejendom" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Ejendom *</label>
+              <input
+                type="text"
+                id="task-ejendom"
+                list="ejendom-datalist"
+                required
+                placeholder="Vælg eller skriv ny ejendom (f.eks. Junggrensvej 4)"
+                class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10"
+              />
+              <datalist id="ejendom-datalist"></datalist>
+            </div>
+
+            <!-- Opgavebeskrivelse -->
+            <div>
+              <label for="task-opgave" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Opgavebeskrivelse *</label>
+              <textarea
+                id="task-opgave"
+                rows="3"
+                required
+                placeholder="Beskriv opgaven tydeligt..."
+                class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10"
+              ></textarea>
+            </div>
+
+            <!-- Fagområde & Status -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="task-fag" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Fagområde / Ressource *</label>
+                <input
+                  type="text"
+                  id="task-fag"
+                  list="fag-datalist"
+                  required
+                  placeholder="F.eks. PW, Tømmer, Maler, VVS..."
+                  class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10"
+                />
+                <datalist id="fag-datalist"></datalist>
+              </div>
+
+              <div>
+                <label for="task-status" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Status *</label>
+                <select
+                  id="task-status"
+                  class="w-full px-3.5 py-2.5 text-sm font-medium bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10"
+                >
+                  <option value="TODO">TODO</option>
+                  <option value="I gang / Afventer">I gang / Afventer</option>
+                  <option value="OK">OK</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Startdato & Slutdato -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="task-start" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Startdato</label>
+                <input
+                  type="date"
+                  id="task-start"
+                  class="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10"
+                />
+              </div>
+              <div>
+                <label for="task-slut" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Slutdato / Færdig</label>
+                <input
+                  type="date"
+                  id="task-slut"
+                  class="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10"
+                />
+              </div>
+            </div>
+
+            <!-- Note / Tilbud / Links -->
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label for="task-note" class="block text-xs font-bold uppercase tracking-wider text-slate-600">Note, Tilbud, Sagsnr. eller Links</label>
+                <button type="button" onclick="insertTilbudTag()" class="text-xs font-semibold text-purple-700 hover:text-purple-900 bg-purple-50 hover:bg-purple-100 px-2 py-0.5 rounded-md transition">
+                  + Tilføj "Tilbud på opgaven"
+                </button>
+              </div>
+              <textarea
+                id="task-note"
+                rows="3"
+                placeholder="Tilføj bemærkninger, links (https://...), telefonnumre eller 'Tilbud på opgaven'..."
+                class="w-full px-3.5 py-2.5 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-slate-900 focus:ring-2 focus:ring-slate-900/10"
+              ></textarea>
+            </div>
+          </div>
+
+          <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-3">
+            <button type="button" id="delete-task-btn" onclick="deleteCurrentTask()" class="hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              <span>Slet opgave</span>
+            </button>
+            <div class="flex items-center gap-2 ml-auto">
+              <button type="button" onclick="closeTaskModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 transition">
+                Annuller
+              </button>
+              <button type="submit" class="px-5 py-2 rounded-xl text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 shadow-sm transition">
+                Gem opgave
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Confirm Modal (No native confirm() or alert()) -->
+  <div id="confirm-modal" class="no-print hidden fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true">
+    <div class="flex items-center justify-center min-h-screen px-4">
+      <div onclick="closeConfirmModal()" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs"></div>
+      <div class="relative bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 z-10">
+        <h3 id="confirm-title" class="text-base font-bold text-slate-900">Bekræft handling</h3>
+        <p id="confirm-message" class="text-sm text-slate-600 mt-2"></p>
+        <div class="mt-5 flex justify-end gap-2">
+          <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-50">Annuller</button>
+          <button id="confirm-action-btn" class="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700">Bekræft</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Map Excel File Modal -->
+  <div id="map-excel-modal" class="no-print hidden fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true">
+    <div class="flex items-center justify-center min-h-screen px-4 py-8">
+      <div onclick="closeMapExcelModal()" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs"></div>
+      <div class="relative bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl border border-slate-200 z-10">
+        <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+              </svg>
+            </div>
+            <div>
+              <h3 class="text-base font-bold">Map direkte til Excel-fil</h3>
+              <p class="text-[11px] text-slate-300">Gem automatisk direkte på serverdrev, netværksmappe eller OneDrive</p>
+            </div>
+          </div>
+          <button onclick="closeMapExcelModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <div class="p-6 space-y-4">
+          <p class="text-xs text-slate-600 leading-relaxed">
+            Når du mapper til en <code class="px-1.5 py-0.5 rounded bg-slate-100 font-mono text-slate-800">.xlsx</code>-fil, skriver appen automatisk alle opdateringer direkte ned i filen på din valgte placering (f.eks. <code class="px-1 py-0.5 rounded bg-slate-100 font-mono text-slate-800">Z:\Ejendomme\</code> eller OneDrive/SharePoint) i præcis jeres Excel-opsætning (<code class="px-1 py-0.5 rounded bg-slate-100 font-mono text-slate-800">2026</code>-ark).
+          </p>
+
+          <!-- Option A: Connect existing file -->
+          <button onclick="connectExistingExcelFile()" class="w-full text-left p-4 rounded-xl border-2 border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/40 transition group flex items-start gap-3.5">
+            <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 group-hover:bg-emerald-600 group-hover:text-white transition">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>
+            </div>
+            <div>
+              <div class="text-sm font-bold text-slate-900">1. Vælg eksisterende Excel-fil (.xlsx)</div>
+              <p class="text-xs text-slate-500 mt-0.5">Åbn <span class="font-semibold text-slate-700">Opgaver_PWI_Ejendomme_med_filter_V3.xlsx</span> fra jeres serverdrev eller mappe. Indlæser opgaverne og gemmer løbende tilbage i samme fil.</p>
+            </div>
+          </button>
+
+          <!-- Option B: Create new mapped file -->
+          <button onclick="createAndMapNewExcelFile()" class="w-full text-left p-4 rounded-xl border-2 border-slate-200 hover:border-sky-500 hover:bg-sky-50/40 transition group flex items-start gap-3.5">
+            <div class="w-10 h-10 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center shrink-0 group-hover:bg-sky-600 group-hover:text-white transition">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            </div>
+            <div>
+              <div class="text-sm font-bold text-slate-900">2. Opret & map ny Excel-fil på server/drev</div>
+              <p class="text-xs text-slate-500 mt-0.5">Vælg en mappe på jeres server eller computer og gem en ny <span class="font-semibold text-slate-700">Opgaver_PWI_Ejendomme_2026.xlsx</span>, som holdes aktivt synkroniseret.</p>
+            </div>
+          </button>
+
+          <!-- Fallback notice if browser / iframe restricts File System Access API -->
+          <div id="fs-api-fallback-box" class="hidden rounded-xl bg-amber-50 border border-amber-200 p-4 space-y-2.5">
+            <div class="flex items-start gap-2.5">
+              <svg class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+              <div class="text-xs text-amber-950 space-y-1">
+                <p class="font-bold">Direkte fil-mapping er blokeret i denne visning eller browser</p>
+                <p class="leading-relaxed text-amber-900">
+                  For at mappe direkte til en fil på jeres netværksdrev/server skal siden åbnes i <strong>Google Chrome</strong> eller <strong>Microsoft Edge</strong> direkte (ikke inde i et preview-vindue). Gem HTML-filen på jeres computer eller server og åbn den i Chrome/Edge — så virker direkte fil-mapping!
+                </p>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button onclick="downloadStandaloneAppHtml()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                <span>Download webapp (.html) til server/PC</span>
+              </button>
+              <button onclick="exportToExcel(); closeMapExcelModal();" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition">
+                <span>Download Excel (.xlsx) nu</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end">
+          <button onclick="closeMapExcelModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 transition">
+            Luk
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. INITIAL DATA (Alle 48 opgaver fra Opgaver_PWI_Ejendomme_med_filter_V3)
+    // =========================================================================
+    const INITIAL_TASKS = [
+      {"id": 1, "ejendom": "Kongensgade 58", "opgave": "Baggårsdør blev lavet mod råd, fik nye metalplader på begge døre", "fag": "Tømmer", "status": "OK", "startDato": "2026-05-01", "slutDato": "2026-05-14", "note": ""},
+      {"id": 2, "ejendom": "Kongensgade 58", "opgave": "2 stk facadeplader er gået i stykker på p-pladsen ved Imerco", "fag": "Tømmer", "status": "TODO", "startDato": "", "slutDato": "", "note": "Tilbud på opgaven"},
+      {"id": 3, "ejendom": "Kongensgade 58", "opgave": "Aconto opgørrelse for Foodlap (restaurant st + 1 sal)", "fag": "PW", "status": "TODO", "startDato": "", "slutDato": "", "note": ""},
+      {"id": 4, "ejendom": "Kongensgade 58", "opgave": "Taresser - overblik over hvor slit tagpap er", "fag": "PW", "status": "TODO", "startDato": "", "slutDato": "", "note": ""},
+      {"id": 5, "ejendom": "Jernbanegade 17", "opgave": "Maler / Reparation af loft og væg i stuen i Foodlap resurent", "fag": "Maler", "status": "OK", "startDato": "2026-09-14", "slutDato": "2026-10-05", "note": "Tjek at arbejdet er lavet færdigt den mandag 05.10.2026"},
+      {"id": 6, "ejendom": "Jernbanegade 17", "opgave": "Størm ført til en ny sikring på relæget - st Sal hos Foodlap", "fag": "El mand", "status": "OK", "startDato": "2026-09-22", "slutDato": "2026-09-23", "note": ""},
+      {"id": 7, "ejendom": "Jernbanegade 17", "opgave": "Der skal laves cenment i baggården efter et rottehul", "fag": "PW", "status": "TODO", "startDato": "", "slutDato": "", "note": ""},
+      {"id": 8, "ejendom": "Jernbanegade 17", "opgave": "Der skal sættes en dørpumpe på bagdøren, samt files noget af bagdøren", "fag": "PW", "status": "TODO", "startDato": "", "slutDato": "", "note": ""},
+      {"id": 9, "ejendom": "Jernbanegade 17", "opgave": "Dørlåge til kælderrum skal have noget jernplade på så lågen ikke rådner", "fag": "PW", "status": "TODO", "startDato": "", "slutDato": "", "note": ""},
+      {"id": 10, "ejendom": "Jernbanegade 17", "opgave": "Dør og plakeværk til baggården skal lukkes het i bunden så rotter ikke kan kravle under", "fag": "PW", "status": "TODO", "startDato": "", "slutDato": "", "note": ""},
+      {"id": 11, "ejendom": "Jernbanegade 17", "opgave": "Problemmer med tagterrasse på 2 sal, der kommer nogle gang vand ind lags væggen mod huset. Haver i højernet i lejelighede på 1 sal hvor man kan se det løber ned lags væggen. (Typiske hvis det har regnet meget i flere dage)", "fag": "PW", "status": "TODO", "startDato": "", "slutDato": "", "note": "Tagterrasse skal måske pilles op og der skal laves nyt tagpap langs væggen. tagterrasse kan måske være bygget forkert så vandet ikke kan nå at løbe hurtig nok væk fra taressen, hvis f.eks. taglægterne ligge for tæt mod tagpappet og ikke er opklodset i den rigtige højde ( 30-50 mm.). (Bør laves i Maj måned)"},
+      {"id": 12, "ejendom": "Junggrensvej 4", "opgave": "Maling af hele bygningen", "fag": "Maler", "status": "OK", "startDato": "2026-09-11", "slutDato": "2026-09-25", "note": ""},
+      {"id": 13, "ejendom": "Junggrensvej 4", "opgave": "Tømning af tagrende på hele bygning rundt", "fag": "PW", "status": "OK", "startDato": "2026-09-18", "slutDato": "2026-09-23", "note": ""},
+      {"id": 14, "ejendom": "Junggrensvej 4", "opgave": "Udspartling af huller / fjeren metalbeslag på hele bygningen", "fag": "PW", "status": "OK", "startDato": "2026-09-14", "slutDato": "2026-09-17", "note": ""},
+      {"id": 15, "ejendom": "Junggrensvej 4", "opgave": "El - Lamper/Strøm/ stikkontaker i kælder + cykelskuer(lys)", "fag": "El mand", "status": "OK", "startDato": "2026-09-14", "slutDato": "2026-09-23", "note": ""},
+      {"id": 16, "ejendom": "Junggrensvej 4", "opgave": "Ny opvakermaskine / leveres og instaleres på 2 sal tv", "fag": "El giganten", "status": "I gang / Afventer", "startDato": "2026-09-25", "slutDato": "", "note": "Virker ikke som den skal, der er kommet en vandskade på 1 sal tv (Der er lavet en skade sag hos forsikringen) Polygod skadeservice skal lave en raport over skaden, sagsnummer: 07-014710 | El giganten chef: 40715697"},
+      {"id": 17, "ejendom": "Junggrensvej 4", "opgave": "Part 1) Ny ventalation, der skal fjrnes gamle rør og laves plads til det nye", "fag": "PW", "status": "I gang / Afventer", "startDato": "2026-09-22", "slutDato": "", "note": ""},
+      {"id": 18, "ejendom": "Junggrensvej 4", "opgave": "Part 2) Ny ventalation i højre side af kælderbygning, 4 stk duka ventilation", "fag": "Ventilationsmand", "status": "OK", "startDato": "2026-09-30", "slutDato": "2026-09-30", "note": "Nølgler skal lægges, og aftales hvor de ligges, samt efter opgaven"},
+      {"id": 19, "ejendom": "Junggrensvej 4", "opgave": "Der skal skiftes Genvex filter i alle 6 lejeligehder", "fag": "PW", "status": "TODO", "startDato": "", "slutDato": "", "note": ""},
+      {"id": 20, "ejendom": "Junggrensvej 4", "opgave": "Part 1)  Genvex Filter på st th", "fag": "PW", "status": "OK", "startDato": "2026-10-19", "slutDato": "2026-10-19", "note": ""},
+      {"id": 21, "ejendom": "Junggrensvej 4", "opgave": "Part 2) Genvex Filter på st tv", "fag": "PW", "status": "OK", "startDato": "2026-10-19", "slutDato": "2026-10-19", "note": ""},
+      {"id": 22, "ejendom": "Junggrensvej 4", "opgave": "Part 3) Genvex Filter på 1 tv", "fag": "PW", "status": "OK", "startDato": "2026-10-19", "slutDato": "2026-10-19", "note": ""},
+      {"id": 23, "ejendom": "Junggrensvej 4", "opgave": "Part 4) Genvex Filter på 1 th", "fag": "PW", "status": "OK", "startDato": "2026-10-27", "slutDato": "2026-11-02", "note": ""},
+      {"id": 24, "ejendom": "Junggrensvej 4", "opgave": "Part 5) Genvex Filter på 2 tv", "fag": "PW", "status": "OK", "startDato": "2026-10-27", "slutDato": "2026-10-27", "note": "TODO: pladen sidder i væggen og skal have monteres Hulrumsanker til gipdplade (bestil filter hjem) special mål 236 x 306 x 48 mm"},
+      {"id": 25, "ejendom": "Junggrensvej 4", "opgave": "Part 6) Genvex Filter på 2 th", "fag": "PW", "status": "TODO", "startDato": "", "slutDato": "", "note": ""},
+      {"id": 26, "ejendom": "Junggrensvej 4", "opgave": "Vask skal opsættes i kælder WC", "fag": "VVS", "status": "I gang / Afventer", "startDato": "2026-10-20", "slutDato": "", "note": "Tilbud på opgaven"},
+      {"id": 27, "ejendom": "Junggrensvej 4", "opgave": "Mal væg til ny vask før at den opsætte", "fag": "PW", "status": "OK", "startDato": "2026-10-16", "slutDato": "", "note": ""},
+      {"id": 28, "ejendom": "Junggrensvej 4", "opgave": "Lysskakter skal oprenes rundt om ejendommen for blade og jord", "fag": "PW", "status": "TODO", "startDato": "", "slutDato": "", "note": ""},
+      {"id": 29, "ejendom": "Junggrensvej 4", "opgave": "Hæk skal klippes", "fag": "PW", "status": "TODO", "startDato": "", "slutDato": "", "note": ""},
+      {"id": 30, "ejendom": "Junggrensvej 4", "opgave": "Kopi er nøgle til kældertrappe, Nøglen er lånt fra lejelighed st th", "fag": "PW", "status": "OK", "startDato": "2026-10-01", "slutDato": "", "note": ""},
+      {"id": 31, "ejendom": "Junggrensvej 4", "opgave": "Part 0) Værksted skal rydes op, så meget som muligt flyttes ud", "fag": "PW", "status": "TODO", "startDato": "", "slutDato": "", "note": ""},
+      {"id": 32, "ejendom": "Junggrensvej 4", "opgave": "Part 1) Værksted skal udspartels og lukke stort hul i væggen med cement", "fag": "PW", "status": "TODO", "startDato": "", "slutDato": "", "note": ""},
+      {"id": 33, "ejendom": "Junggrensvej 4", "opgave": "Part 2) Værksteds vægge og loft skal males hvid", "fag": "PW", "status": "TODO", "startDato": "", "slutDato": "", "note": ""},
+      {"id": 34, "ejendom": "Junggrensvej 4", "opgave": "Fliser på hovedtrappen har 3-4 stk der ligger løse, skal sættes fast og fuges", "fag": "Flisemand", "status": "I gang / Afventer", "startDato": "", "slutDato": "", "note": "Tilbud på opgaven"},
+      {"id": 35, "ejendom": "Junggrensvej 4", "opgave": "Part 1) WC - Væg til hådvaske males hvid", "fag": "PW", "status": "OK", "startDato": "2026-10-01", "slutDato": "2026-10-30", "note": ""},
+      {"id": 36, "ejendom": "Junggrensvej 4", "opgave": "Part 2) WC - Væggen skal udspartles", "fag": "PW", "status": "TODO", "startDato": "", "slutDato": "", "note": ""},
+      {"id": 37, "ejendom": "Junggrensvej 4", "opgave": "Part 3) WC - Alle vægges og loft skal males", "fag": "PW", "status": "TODO", "startDato": "", "slutDato": "", "note": ""},
+      {"id": 38, "ejendom": "Junggrensvej 4", "opgave": "Part 4) WC - Der laves en trækasse til afdækning af wc afløbsrør og males hvid", "fag": "PW", "status": "I gang / Afventer", "startDato": "2026-11-16", "slutDato": "", "note": ""},
+      {"id": 39, "ejendom": "Junggrensvej 4", "opgave": "Andet sidste rum til venstre i kælder mangle nøgle til lås - lej 1 tv", "fag": "PW", "status": "OK", "startDato": "2026-10-19", "slutDato": "2026-11-13", "note": "Ny låseblock skal købes (Mål 2,5cm bred og ca. 18 høj, Stolpemål: 205 x 25 mm - Måske https://www.sekelskifte.com/da-dk/products/gammeldags-laskasse-med-nogle?variant=45542470221991 Dorn: 60 mm, Dybde: 85 mm Højde: 150 mm"},
+      {"id": 40, "ejendom": "Junggrensvej 4", "opgave": "Træfældning er stort krisbærtræ til høje for bygningen - lige ud for bagtrappen", "fag": "Træmand", "status": "TODO", "startDato": "", "slutDato": "", "note": "Tilbud på opgaven med fældning af træ, og nogle store græne tæt på drivhuset"},
+      {"id": 41, "ejendom": "Junggrensvej 4", "opgave": "Part 1) Kælder: Få købt og opsat en G5 internet router", "fag": "PW", "status": "OK", "startDato": "", "slutDato": "", "note": ""},
+      {"id": 42, "ejendom": "Junggrensvej 4", "opgave": "Part 2) Kælder: Få købt 1 -2 oile radiator der kan styres fra internettet", "fag": "PW", "status": "OK", "startDato": "", "slutDato": "", "note": "https://www.jemogfix.dk/olieradiator-wifi-2500-w-grad/7130/9060431/"},
+      {"id": 43, "ejendom": "Junggrensvej 4", "opgave": "Part 3) Kælder: Få koblet de 4 ventilator på internettet til styring af fugt (jemogfix.dk)", "fag": "PW", "status": "OK", "startDato": "", "slutDato": "", "note": "https://www.jemogfix.dk/energimaaler-plug-mtimer-wifi-elworks/7106/9064711/"},
+      {"id": 44, "ejendom": "Junggrensvej 4", "opgave": "Part 4) Kælder: Wifi stikkontakt 3 stk (jemogfix.dk)", "fag": "PW", "status": "OK", "startDato": "", "slutDato": "", "note": ""},
+      {"id": 45, "ejendom": "Junggrensvej 4", "opgave": "Gærsplan på ca 25m2 foran bygning i højre side skal genplantes i Maj måned", "fag": "PW", "status": "TODO", "startDato": "", "slutDato": "", "note": ""},
+      {"id": 46, "ejendom": "Junggrensvej 4", "opgave": "Instalation af Wifi i kælder til overvågning af strøm/varme/ventilation", "fag": "PW", "status": "OK", "startDato": "2026-10-19", "slutDato": "2026-11-06", "note": "Skal tæstes over en lægere periode, tjek fugt og varme i vaskerum som er det vigtigte rum"},
+      {"id": 47, "ejendom": "Junggrensvej 4", "opgave": "Vinter klargørring:køb af udstyre til passning af fortove (salt, sneskolv, hansker, spreder)", "fag": "PW", "status": "OK", "startDato": "2026-11-06", "slutDato": "2026-11-10", "note": "Købt udstyr of lavet aftale med Fredrik på  2. TV"},
+      {"id": 48, "ejendom": "Junggrensvej 4", "opgave": "Find en løsnin på at få lavet trappevaske/fejning af trappe hver 2 måned", "fag": "PW", "status": "TODO", "startDato": "", "slutDato": "", "note": ""}
+    ];
+
+    const STORAGE_KEY = 'pwi_ejendomme_opgaver_2026_v1';
+
+    // =========================================================================
+    // 2. STATE MANAGEMENT
+    // =========================================================================
+    let state = {
+      tasks: [],
+      search: '',
+      ejendom: 'ALL',
+      fag: 'ALL',
+      status: 'ALL',
+      onlyTilbud: false,
+      onlyNoter: false,
+      viewMode: 'grouped', // 'grouped' | 'kanban' | 'table'
+      collapsedProperties: {},
+      tableSort: { field: 'id', asc: true }
+    };
+
+    function loadTasks() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            state.tasks = parsed;
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn('Kunne ikke indlæse fra localStorage:', e);
+      }
+      state.tasks = JSON.parse(JSON.stringify(INITIAL_TASKS));
+      saveTasksToStorage();
+    }
+
+    function saveTasksToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.tasks));
+      } catch (e) {
+        console.warn('Kunne ikke gemme i localStorage:', e);
+      }
+      if (mappedFileHandle && autoSaveExcelEnabled) {
+        syncNowToMappedExcel(false);
+      }
+    }
+
+    // =========================================================================
+    // 2B. DIRECT EXCEL FILE MAPPING (FILE SYSTEM ACCESS API)
+    // =========================================================================
+    let mappedFileHandle = null;
+    let autoSaveExcelEnabled = true;
+
+    function openMapExcelModal() {
+      const fallbackBox = document.getElementById('fs-api-fallback-box');
+      const isSupported = ('showOpenFilePicker' in window) && ('showSaveFilePicker' in window) && (window.self === window.top);
+      fallbackBox.classList.toggle('hidden', isSupported);
+      document.getElementById('map-excel-modal').classList.remove('hidden');
+    }
+
+    function closeMapExcelModal() {
+      document.getElementById('map-excel-modal').classList.add('hidden');
+    }
+
+    function toggleAutoSaveExcel(checked) {
+      autoSaveExcelEnabled = checked;
+      showToast(checked ? 'Auto-gem til Excel-fil er slået til' : 'Auto-gem er sat på pause');
+    }
+
+    function updateMappedFileUI() {
+      const banner = document.getElementById('mapped-file-banner');
+      const btnText = document.getElementById('map-excel-btn-text');
+      const btn = document.getElementById('map-excel-btn');
+
+      if (mappedFileHandle) {
+        banner.classList.remove('hidden');
+        document.getElementById('mapped-file-name').textContent = mappedFileHandle.name;
+        btnText.textContent = `Mappet: ${mappedFileHandle.name}`;
+        btn.className = 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-emerald-700 hover:bg-emerald-800 border border-emerald-600 transition shadow-sm';
+      } else {
+        banner.classList.add('hidden');
+        btnText.textContent = 'Map til Excel-fil';
+        btn.className = 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-emerald-950 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300/90 transition shadow-sm';
+      }
+    }
+
+    async function connectExistingExcelFile() {
+      if (!('showOpenFilePicker' in window)) {
+        document.getElementById('fs-api-fallback-box').classList.remove('hidden');
+        showToast('Din browser understøtter ikke direkte fil-mapping', 'error');
+        return;
+      }
+
+      try {
+        const [handle] = await window.showOpenFilePicker({
+          types: [{
+            description: 'Excel regneark (.xlsx)',
+            accept: {
+              'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx']
+            }
+          }],
+          excludeAcceptAllOption: false,
+          multiple: false
+        });
+
+        // Anmod om skriveadgang til filen
+        const perm = await handle.requestPermission({ mode: 'readwrite' });
+        if (perm !== 'granted') {
+          showToast('Skrivetilladelse til Excel-filen blev afvist', 'error');
+          return;
+        }
+
+        const file = await handle.getFile();
+        const arrayBuffer = await file.arrayBuffer();
+        const workbook = XLSX.read(new Uint8Array(arrayBuffer), { type: 'array', cellDates: true });
+        const targetSheetName = workbook.SheetNames.includes('2026') ? '2026' : workbook.SheetNames[0];
+        const rows = XLSX.utils.sheet_to_json(workbook.Sheets[targetSheetName], { header: 1, defval: '' });
+
+        const parsedTasks = parsePwiExcelRows(rows);
+        mappedFileHandle = handle;
+
+        if (parsedTasks.length > 0) {
+          state.tasks = parsedTasks;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.tasks));
+          resetFilters();
+        }
+
+        updateMappedFileUI();
+        closeMapExcelModal();
+        showToast(`Mappet til "${handle.name}" (${state.tasks.length} opgaver indlæst)`);
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+        console.error('Fejl ved mapping af eksisterende fil:', err);
+        document.getElementById('fs-api-fallback-box').classList.remove('hidden');
+        showToast('Kunne ikke åbne fil-vælgeren her. Brug download-knappen herunder.', 'error');
+      }
+    }
+
+    async function createAndMapNewExcelFile() {
+      if (!('showSaveFilePicker' in window)) {
+        document.getElementById('fs-api-fallback-box').classList.remove('hidden');
+        showToast('Din browser understøtter ikke direkte fil-mapping', 'error');
+        return;
+      }
+
+      try {
+        const handle = await window.showSaveFilePicker({
+          suggestedName: 'Opgaver_PWI_Ejendomme_2026.xlsx',
+          types: [{
+            description: 'Excel regneark (.xlsx)',
+            accept: {
+              'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx']
+            }
+          }]
+        });
+
+        mappedFileHandle = handle;
+        updateMappedFileUI();
+        closeMapExcelModal();
+        await syncNowToMappedExcel(true);
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+        console.error('Fejl ved oprettelse af mappet fil:', err);
+        document.getElementById('fs-api-fallback-box').classList.remove('hidden');
+        showToast('Kunne ikke oprette fil-forbindelse i denne visning.', 'error');
+      }
+    }
+
+    // Bygger Excel-projektmappe i præcis samme skabelon som brugerens originale ark ("2026")
+    function buildPwiExcelWorkbook() {
+      const aoa = [
+        ['Opgaver', 'Type person påkrævet', 'Opgave priotet', 'Start dato', 'Slut dato ', 'Note - bemærkninger'],
+        []
+      ];
+
+      // Bevar rækkefølgen af ejendomme (Kongensgade 58, Jernbanegade 17, Junggrensvej 4 + evt. nye)
+      const properties = getUniqueProperties();
+      properties.forEach((ejendom, idx) => {
+        if (idx > 0) aoa.push([]);
+        aoa.push([ejendom]);
+
+        const propTasks = state.tasks
+          .filter(t => t.ejendom === ejendom)
+          .sort((a, b) => a.id - b.id);
+
+        propTasks.forEach(t => {
+          aoa.push([
+            t.opgave || '',
+            t.fag || '',
+            t.status || 'TODO',
+            t.startDato ? formatDateDA(t.startDato) : '',
+            t.slutDato ? formatDateDA(t.slutDato) : '',
+            t.note || ''
+          ]);
+        });
+      });
+
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      ws['!cols'] = [
+        { wch: 68 },
+        { wch: 22 },
+        { wch: 18 },
+        { wch: 14 },
+        { wch: 14 },
+        { wch: 52 }
+      ];
+
+      XLSX.utils.book_append_sheet(wb, ws, '2026');
+      return wb;
+    }
+
+    async function syncNowToMappedExcel(showNotification = false) {
+      if (!mappedFileHandle) return;
+      try {
+        const wb = buildPwiExcelWorkbook();
+        const wbOut = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+        const writable = await mappedFileHandle.createWritable();
+        await writable.write(new Blob([wbOut], {
+          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        }));
+        await writable.close();
+
+        const nowStr = new Date().toLocaleTimeString('da-DK', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        const statusEl = document.getElementById('mapped-last-saved');
+        if (statusEl) statusEl.textContent = `• Gemt i Excel kl. ${nowStr}`;
+        if (showNotification) {
+          showToast(`Gemt direkte i "${mappedFileHandle.name}"`);
+        }
+      } catch (err) {
+        console.error('Fejl ved skrivning til mappet Excel-fil:', err);
+        showToast('Kunne ikke skrive til Excel-filen (er den åben i Excel på en anden PC?)', 'error');
+      }
+    }
+
+    async function reloadFromMappedExcel() {
+      if (!mappedFileHandle) return;
+      try {
+        const file = await mappedFileHandle.getFile();
+        const arrayBuffer = await file.arrayBuffer();
+        const workbook = XLSX.read(new Uint8Array(arrayBuffer), { type: 'array', cellDates: true });
+        const targetSheetName = workbook.SheetNames.includes('2026') ? '2026' : workbook.SheetNames[0];
+        const rows = XLSX.utils.sheet_to_json(workbook.Sheets[targetSheetName], { header: 1, defval: '' });
+        const parsedTasks = parsePwiExcelRows(rows);
+
+        if (parsedTasks.length > 0) {
+          state.tasks = parsedTasks;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.tasks));
+          renderAll();
+          showToast(`Genindlæst ${parsedTasks.length} opgaver fra "${mappedFileHandle.name}"`);
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('Kunne ikke genindlæse filen', 'error');
+      }
+    }
+
+    function disconnectMappedExcel() {
+      const oldName = mappedFileHandle ? mappedFileHandle.name : '';
+      mappedFileHandle = null;
+      updateMappedFileUI();
+      showToast(`Frakoblet fra "${oldName}"`);
+    }
+
+    function downloadStandaloneAppHtml() {
+      const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'PWI_Ejendomme_Opgavestyring_2026.html';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('Webapp (.html) downloadet — åbn filen i Chrome/Edge for direkte Excel-mapping');
+    }
+
+    // =========================================================================
+    // 3. HELPER UTILITIES (Formatting, Badges, Linkification)
+    // =========================================================================
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    // Gør URL'er klikbare, fremhæv telefonnumre, sagsnumre og "Tilbud på opgaven"
+    function formatNoteHtml(note) {
+      if (!note) return '';
+      let escaped = escapeHtml(note);
+
+      // URLs -> klikbare links
+      const urlRegex = /(https?:\/\/[^\s<]+)/g;
+      escaped = escaped.replace(urlRegex, (url) => {
+        let label = url;
+        try {
+          const u = new URL(url);
+          label = u.hostname.replace('www.', '') + (u.pathname.length > 1 ? u.pathname.slice(0, 24) + '…' : '');
+        } catch (e) {}
+        return `<a href="${url}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="inline-flex items-center gap-1 text-sky-700 hover:text-sky-900 underline decoration-sky-300 font-medium break-all">${label}<svg class="w-3 h-3 inline shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg></a>`;
+      });
+
+      // Sagsnummer highlight (f.eks. 07-014710)
+      escaped = escaped.replace(/(\b\d{2}-\d{5,8}\b)/g, '<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-mono text-[11px] font-semibold">Sagsnr. $1</span>');
+
+      // Telefonnumre (8 cifre) -> klikbart tel: link
+      escaped = escaped.replace(/(?<!\d)(\d{8})(?!\d)/g, '<a href="tel:+45$1" onclick="event.stopPropagation()" class="inline-flex items-center gap-1 text-slate-800 hover:text-sky-700 font-semibold underline decoration-slate-300">📞 $1</a>');
+
+      return escaped;
+    }
+
+    function formatDateDA(isoDate) {
+      if (!isoDate) return '';
+      const parts = isoDate.split('-');
+      if (parts.length !== 3) return isoDate;
+      return `${parts[2]}.${parts[1]}.${parts[0]}`;
+    }
+
+    function hasTilbud(task) {
+      const text = `${task.opgave || ''} ${task.note || ''}`.toLowerCase();
+      return text.includes('tilbud');
+    }
+
+    function getStatusBadge(status) {
+      if (status === 'OK') {
+        return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80 whitespace-nowrap">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>OK
+        </span>`;
+      }
+      if (status === 'I gang / Afventer') {
+        return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-sky-50 text-sky-700 border border-sky-200/80 whitespace-nowrap">
+          <span class="w-1.5 h-1.5 rounded-full bg-sky-500 animate-pulse"></span>I gang / Afventer
+        </span>`;
+      }
+      return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200/80 whitespace-nowrap">
+        <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>TODO
+      </span>`;
+    }
+
+    function getFagBadge(fag) {
+      const f = (fag || 'Andet').trim();
+      const colorMap = {
+        'PW': 'bg-slate-100 text-slate-800 border-slate-200',
+        'Tømmer': 'bg-orange-50 text-orange-800 border-orange-200',
+        'Maler': 'bg-indigo-50 text-indigo-800 border-indigo-200',
+        'El mand': 'bg-yellow-50 text-yellow-800 border-yellow-200',
+        'El giganten': 'bg-blue-50 text-blue-800 border-blue-200',
+        'Ventilationsmand': 'bg-cyan-50 text-cyan-800 border-cyan-200',
+        'VVS': 'bg-teal-50 text-teal-800 border-teal-200',
+        'Flisemand': 'bg-stone-100 text-stone-800 border-stone-200',
+        'Træmand': 'bg-lime-50 text-lime-800 border-lime-200'
+      };
+      const cls = colorMap[f] || 'bg-slate-100 text-slate-700 border-slate-200';
+      return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-semibold border ${cls} whitespace-nowrap">${escapeHtml(f)}</span>`;
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = type === 'error'
+        ? 'bg-rose-900 text-white border-rose-700'
+        : 'bg-slate-900 text-white border-slate-700';
+
+      toast.className = `pointer-events-auto flex items-center justify-between gap-3 px-4 py-3 rounded-xl shadow-lg border text-xs font-semibold transform transition-all duration-300 translate-y-2 opacity-0 ${colors}`;
+      toast.innerHTML = `
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full ${type === 'error' ? 'bg-rose-400' : 'bg-emerald-400'}"></span>
+          <span>${escapeHtml(message)}</span>
+        </div>
+      `;
+      container.appendChild(toast);
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    // =========================================================================
+    // 4. FILTERING & METRICS COMPUTATION
+    // =========================================================================
+    function getFilteredTasks() {
+      return state.tasks.filter(t => {
+        if (state.ejendom !== 'ALL' && t.ejendom !== state.ejendom) return false;
+        if (state.fag !== 'ALL' && t.fag !== state.fag) return false;
+        if (state.status !== 'ALL' && t.status !== state.status) return false;
+        if (state.onlyTilbud && !hasTilbud(t)) return false;
+        if (state.onlyNoter && !(t.note && t.note.trim().length > 0)) return false;
+
+        if (state.search.trim() !== '') {
+          const q = state.search.toLowerCase().trim();
+          const haystack = `${t.id} ${t.ejendom} ${t.opgave} ${t.fag} ${t.status} ${t.note}`.toLowerCase();
+          if (!haystack.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function getUniqueProperties() {
+      const seen = new Set();
+      const list = [];
+      state.tasks.forEach(t => {
+        if (t.ejendom && !seen.has(t.ejendom)) {
+          seen.add(t.ejendom);
+          list.push(t.ejendom);
+        }
+      });
+      return list;
+    }
+
+    function getUniqueFag() {
+      const seen = new Set();
+      state.tasks.forEach(t => {
+        if (t.fag) seen.add(t.fag.trim());
+      });
+      return Array.from(seen).sort((a, b) => a.localeCompare(b, 'da'));
+    }
+
+    // =========================================================================
+    // 5. RENDERING ENGINE
+    // =========================================================================
+    function renderAll() {
+      const filtered = getFilteredTasks();
+      renderKPIs(filtered);
+      renderPropertyCards();
+      renderFilterDropdowns();
+      renderFilterPills();
+      renderWorkspace(filtered);
+      updatePrintHeader(filtered);
+    }
+
+    function renderKPIs(filtered) {
+      const all = state.tasks;
+      const total = all.length;
+      const okCount = all.filter(t => t.status === 'OK').length;
+      const todoCount = all.filter(t => t.status === 'TODO').length;
+      const inProgCount = all.filter(t => t.status === 'I gang / Afventer').length;
+      const quoteCount = all.filter(t => hasTilbud(t)).length;
+      const pct = total > 0 ? Math.round((okCount / total) * 100) : 0;
+
+      document.getElementById('kpi-total').textContent = total;
+      document.getElementById('kpi-filtered-hint').textContent =
+        filtered.length === total ? 'Alle registrerede opgaver' : `Viser ${filtered.length} af ${total} opgaver`;
+
+      document.getElementById('kpi-ok').textContent = okCount;
+      document.getElementById('kpi-ok-pct').textContent = `${pct}%`;
+      document.getElementById('kpi-ok-bar').style.width = `${pct}%`;
+
+      document.getElementById('kpi-todo').textContent = todoCount;
+      document.getElementById('kpi-inprogress').textContent = inProgCount;
+      document.getElementById('kpi-quotes').textContent = `${quoteCount} tilbud`;
+      document.getElementById('kpi-properties').textContent = getUniqueProperties().length;
+    }
+
+    function renderPropertyCards() {
+      const container = document.getElementById('property-cards');
+      const props = getUniqueProperties();
+      const totalAll = state.tasks.length;
+      const okAll = state.tasks.filter(t => t.status === 'OK').length;
+      const pctAll = totalAll > 0 ? Math.round((okAll / totalAll) * 100) : 0;
+
+      let html = `
+        <button onclick="selectPropertyFilter('ALL')" class="text-left p-3.5 rounded-2xl border transition flex flex-col justify-between ${
+          state.ejendom === 'ALL'
+            ? 'bg-slate-900 text-white border-slate-900 shadow-md'
+            : 'bg-white text-slate-900 border-slate-200/80 hover:border-slate-300 shadow-sm'
+        }">
+          <div class="flex items-center justify-between w-full">
+            <span class="text-xs font-bold uppercase tracking-wider ${state.ejendom === 'ALL' ? 'text-slate-300' : 'text-slate-500'}">Samlet portefølje</span>
+            <span class="text-xs font-bold px-2 py-0.5 rounded-full ${state.ejendom === 'ALL' ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-700'}">${totalAll} opg.</span>
+          </div>
+          <div class="mt-2 font-bold text-sm">Alle ejendomme</div>
+          <div class="mt-2.5 flex items-center gap-2">
+            <div class="flex-1 h-1.5 rounded-full ${state.ejendom === 'ALL' ? 'bg-white/20' : 'bg-slate-100'} overflow-hidden">
+              <div class="h-1.5 rounded-full ${state.ejendom === 'ALL' ? 'bg-emerald-400' : 'bg-emerald-500'}" style="width: ${pctAll}%"></div>
+            </div>
+            <span class="text-[11px] font-bold ${state.ejendom === 'ALL' ? 'text-emerald-300' : 'text-emerald-600'}">${okAll}/${totalAll} OK</span>
+          </div>
+        </button>
+      `;
+
+      props.forEach(prop => {
+        const pTasks = state.tasks.filter(t => t.ejendom === prop);
+        const pOk = pTasks.filter(t => t.status === 'OK').length;
+        const pTodo = pTasks.filter(t => t.status === 'TODO').length;
+        const pPct = pTasks.length > 0 ? Math.round((pOk / pTasks.length) * 100) : 0;
+        const isSelected = state.ejendom === prop;
+
+        html += `
+          <button onclick="selectPropertyFilter('${escapeHtml(prop)}')" class="text-left p-3.5 rounded-2xl border transition flex flex-col justify-between ${
+            isSelected
+              ? 'bg-slate-900 text-white border-slate-900 shadow-md'
+              : 'bg-white text-slate-900 border-slate-200/80 hover:border-slate-300 shadow-sm'
+          }">
+            <div class="flex items-center justify-between w-full">
+              <span class="text-xs font-semibold ${isSelected ? 'text-amber-300' : 'text-amber-700'}">${pTodo} TODO</span>
+              <span class="text-xs font-bold px-2 py-0.5 rounded-full ${isSelected ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-700'}">${pTasks.length} opg.</span>
+            </div>
+            <div class="mt-2 font-bold text-sm truncate">${escapeHtml(prop)}</div>
+            <div class="mt-2.5 flex items-center gap-2">
+              <div class="flex-1 h-1.5 rounded-full ${isSelected ? 'bg-white/20' : 'bg-slate-100'} overflow-hidden">
+                <div class="h-1.5 rounded-full ${isSelected ? 'bg-emerald-400' : 'bg-emerald-500'}" style="width: ${pPct}%"></div>
+              </div>
+              <span class="text-[11px] font-bold ${isSelected ? 'text-emerald-300' : 'text-emerald-600'}">${pOk}/${pTasks.length} OK</span>
+            </div>
+          </button>
+        `;
+      });
+
+      container.innerHTML = html;
+    }
+
+    function renderFilterDropdowns() {
+      const ejSelect = document.getElementById('filter-ejendom');
+      const fagSelect = document.getElementById('filter-fag');
+      const statusSelect = document.getElementById('filter-status');
+
+      const props = getUniqueProperties();
+      ejSelect.innerHTML = `<option value="ALL">Alle ejendomme (${props.length})</option>` +
+        props.map(p => `<option value="${escapeHtml(p)}" ${state.ejendom === p ? 'selected' : ''}>${escapeHtml(p)}</option>`).join('');
+
+      const fags = getUniqueFag();
+      fagSelect.innerHTML = `<option value="ALL">Alle fagområder (${fags.length})</option>` +
+        fags.map(f => `<option value="${escapeHtml(f)}" ${state.fag === f ? 'selected' : ''}>${escapeHtml(f)}</option>`).join('');
+
+      statusSelect.value = state.status;
+
+      // Datalists for Modal
+      document.getElementById('ejendom-datalist').innerHTML = props.map(p => `<option value="${escapeHtml(p)}">`).join('');
+      document.getElementById('fag-datalist').innerHTML = fags.map(f => `<option value="${escapeHtml(f)}">`).join('');
+    }
+
+    function renderFilterPills() {
+      const tilbudBtn = document.getElementById('toggle-tilbud');
+      const noterBtn = document.getElementById('toggle-noter');
+      const resetBtn = document.getElementById('reset-filters-btn');
+      const clearSearchBtn = document.getElementById('clear-search-btn');
+
+      tilbudBtn.className = state.onlyTilbud
+        ? 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-purple-300 bg-purple-50 text-purple-800 shadow-xs transition'
+        : 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition';
+
+      noterBtn.className = state.onlyNoter
+        ? 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-sky-300 bg-sky-50 text-sky-800 shadow-xs transition'
+        : 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition';
+
+      const hasActiveFilters = state.search !== '' || state.ejendom !== 'ALL' || state.fag !== 'ALL' || state.status !== 'ALL' || state.onlyTilbud || state.onlyNoter;
+      resetBtn.classList.toggle('hidden', !hasActiveFilters);
+      clearSearchBtn.classList.toggle('hidden', state.search === '');
+    }
+
+    function renderWorkspace(filtered) {
+      const container = document.getElementById('workspace-container');
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-12 text-center shadow-sm">
+            <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-500 flex items-center justify-center mx-auto mb-3">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+            </div>
+            <h3 class="text-base font-bold text-slate-900">Ingen opgaver matcher dine filtre</h3>
+            <p class="text-xs text-slate-500 mt-1 max-w-md mx-auto">Prøv at justere din søgning eller nulstil filtrene for at se alle opgaver på ejendommene igen.</p>
+            <button onclick="resetFilters()" class="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 transition">
+              Nulstil alle filtre
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      if (state.viewMode === 'grouped') {
+        renderGroupedView(container, filtered);
+      } else if (state.viewMode === 'kanban') {
+        renderKanbanView(container, filtered);
+      } else {
+        renderTableView(container, filtered);
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // VIEW 1: GRUPPERET LISTE (EJENDOMME)
+    // -------------------------------------------------------------------------
+    function renderGroupedView(container, filtered) {
+      const grouped = {};
+      filtered.forEach(t => {
+        if (!grouped[t.ejendom]) grouped[t.ejendom] = [];
+        grouped[t.ejendom].push(t);
+      });
+
+      const html = Object.keys(grouped).map(ejendom => {
+        const tasks = grouped[ejendom];
+        const okCount = tasks.filter(t => t.status === 'OK').length;
+        const todoCount = tasks.filter(t => t.status === 'TODO').length;
+        const inProgCount = tasks.filter(t => t.status === 'I gang / Afventer').length;
+        const isCollapsed = !!state.collapsedProperties[ejendom];
+
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden mb-5 print-break-avoid">
+            <!-- Property Header -->
+            <div onclick="togglePropertyCollapse('${escapeHtml(ejendom)}')" class="cursor-pointer px-5 py-4 bg-slate-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 select-none hover:bg-slate-800/95 transition">
+              <div class="flex items-center gap-3">
+                <span class="w-8 h-8 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
+                  <svg class="w-4 h-4 text-white transition-transform duration-200 ${isCollapsed ? '-rotate-90' : ''}" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                  </svg>
+                </span>
+                <div>
+                  <h3 class="text-base font-bold tracking-tight">${escapeHtml(ejendom)}</h3>
+                  <p class="text-xs text-slate-300">${tasks.length} ${tasks.length === 1 ? 'opgave' : 'opgaver'} vist</p>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/20">${okCount} OK</span>
+                <span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-400/20">${inProgCount} I gang</span>
+                <span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-400/20">${todoCount} TODO</span>
+                <button type="button" onclick="event.stopPropagation(); openTaskModal(null, '${escapeHtml(ejendom)}')" class="no-print ml-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-slate-900 hover:bg-slate-100 transition">
+                  + Tilføj
+                </button>
+              </div>
+            </div>
+
+            <!-- Tasks List -->
+            <div class="accordion-content divide-y divide-slate-100 ${isCollapsed ? 'hidden' : ''}">
+              ${tasks.map(task => renderTaskRow(task)).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      container.innerHTML = html;
+    }
+
+    function renderTaskRow(task) {
+      const isOk = task.status === 'OK';
+      const quoteFlag = hasTilbud(task);
+
+      return `
+        <div onclick="openTaskModal(${task.id})" class="group px-5 py-4 hover:bg-slate-50/90 transition cursor-pointer flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
+          <!-- Left: Quick Status Toggle + Task Title + Note -->
+          <div class="flex items-start gap-3.5 flex-1 min-w-0">
+            <!-- Quick Cycle Status Button -->
+            <button
+              type="button"
+              onclick="event.stopPropagation(); cycleTaskStatus(${task.id})"
+              title="Klik for hurtigt at skifte status (TODO → I gang → OK)"
+              class="no-print mt-0.5 w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 transition ${
+                isOk
+                  ? 'bg-emerald-500 border-emerald-500 text-white shadow-xs'
+                  : task.status === 'I gang / Afventer'
+                    ? 'bg-sky-100 border-sky-400 text-sky-700'
+                    : 'bg-white border-slate-300 text-transparent hover:border-slate-500'
+              }"
+            >
+              ${isOk
+                ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>'
+                : task.status === 'I gang / Afventer'
+                  ? '<span class="w-2 h-2 rounded-full bg-sky-600"></span>'
+                  : ''
+              }
+            </button>
+
+            <div class="flex-1 min-w-0 space-y-1.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-[11px] font-mono font-semibold text-slate-400">#${task.id}</span>
+                <span class="text-sm font-semibold leading-snug ${isOk ? 'text-slate-500 line-through decoration-slate-300' : 'text-slate-900'}">
+                  ${escapeHtml(task.opgave)}
+                </span>
+                ${quoteFlag ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-purple-50 text-purple-700 border border-purple-200">Tilbud</span>` : ''}
+              </div>
+
+              ${task.note ? `
+                <div class="text-xs text-slate-600 bg-slate-50 group-hover:bg-white border border-slate-200/70 rounded-xl px-3 py-2 leading-relaxed">
+                  ${formatNoteHtml(task.note)}
+                </div>
+              ` : ''}
+            </div>
+          </div>
+
+          <!-- Right: Metadata Badges & Dates -->
+          <div class="flex flex-wrap sm:flex-nowrap items-center justify-between lg:justify-end gap-2.5 pl-9 lg:pl-0 shrink-0">
+            <!-- Dates if present -->
+            ${(task.startDato || task.slutDato) ? `
+              <div class="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500 bg-slate-100/80 px-2.5 py-1 rounded-lg whitespace-nowrap">
+                <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                <span>${task.startDato ? formatDateDA(task.startDato) : '?'} → ${task.slutDato ? formatDateDA(task.slutDato) : 'I gang'}</span>
+              </div>
+            ` : ''}
+
+            ${getFagBadge(task.fag)}
+            ${getStatusBadge(task.status)}
+
+            <span class="no-print text-slate-300 group-hover:text-slate-600 transition hidden sm:inline">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+            </span>
+          </div>
+        </div>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // VIEW 2: KANBAN BOARD (TODO / I GANG / OK)
+    // -------------------------------------------------------------------------
+    function renderKanbanView(container, filtered) {
+      const columns = [
+        { key: 'TODO', title: 'TODO — Afventer opstart', accent: 'amber', dot: 'bg-amber-500' },
+        { key: 'I gang / Afventer', title: 'I gang / Afventer', accent: 'sky', dot: 'bg-sky-500' },
+        { key: 'OK', title: 'OK — Udført', accent: 'emerald', dot: 'bg-emerald-500' }
+      ];
+
+      const html = `
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+          ${columns.map(col => {
+            const colTasks = filtered.filter(t => t.status === col.key);
+            return `
+              <div
+                ondragover="handleDragOver(event)"
+                ondragleave="handleDragLeave(event)"
+                ondrop="handleDrop(event, '${col.key}')"
+                class="kanban-dropzone bg-slate-100/80 rounded-2xl border-2 border-slate-200/80 p-3.5 min-h-[420px] transition-colors"
+              >
+                <div class="flex items-center justify-between mb-3 px-1">
+                  <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full ${col.dot}"></span>
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-800">${col.title}</h3>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-white text-slate-700 border border-slate-200 shadow-2xs">${colTasks.length}</span>
+                </div>
+
+                <div class="space-y-2.5">
+                  ${colTasks.map(task => `
+                    <div
+                      draggable="true"
+                      ondragstart="handleDragStart(event, ${task.id})"
+                      onclick="openTaskModal(${task.id})"
+                      class="bg-white rounded-xl p-3.5 border border-slate-200/90 shadow-xs hover:shadow-md hover:border-slate-300 transition cursor-pointer space-y-2.5"
+                    >
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md truncate">${escapeHtml(task.ejendom)}</span>
+                        ${getFagBadge(task.fag)}
+                      </div>
+
+                      <p class="text-xs sm:text-sm font-semibold text-slate-900 leading-snug">${escapeHtml(task.opgave)}</p>
+
+                      ${hasTilbud(task) ? `
+                        <div>
+                          <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-purple-50 text-purple-700 border border-purple-200">Tilbud på opgaven</span>
+                        </div>
+                      ` : ''}
+
+                      ${task.note ? `
+                        <p class="text-[11px] text-slate-600 bg-slate-50 rounded-lg p-2 border border-slate-100 line-clamp-3">${formatNoteHtml(task.note)}</p>
+                      ` : ''}
+
+                      <div class="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-400">
+                        <span>#${task.id} ${task.startDato ? '• ' + formatDateDA(task.startDato) : ''}</span>
+                        <div class="flex items-center gap-1" onclick="event.stopPropagation()">
+                          ${col.key !== 'TODO' ? `<button onclick="setTaskStatus(${task.id}, 'TODO')" class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 hover:bg-amber-100 font-semibold" title="Flyt til TODO">TODO</button>` : ''}
+                          ${col.key !== 'I gang / Afventer' ? `<button onclick="setTaskStatus(${task.id}, 'I gang / Afventer')" class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 hover:bg-sky-100 font-semibold" title="Flyt til I gang">I gang</button>` : ''}
+                          ${col.key !== 'OK' ? `<button onclick="setTaskStatus(${task.id}, 'OK')" class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 hover:bg-emerald-100 font-semibold" title="Marker som OK">OK</button>` : ''}
+                        </div>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      container.innerHTML = html;
+    }
+
+    // -------------------------------------------------------------------------
+    // VIEW 3: KOMPAKT TABEL / EXCEL-VISNING
+    // -------------------------------------------------------------------------
+    function renderTableView(container, filtered) {
+      const sorted = [...filtered].sort((a, b) => {
+        const f = state.tableSort.field;
+        const dir = state.tableSort.asc ? 1 : -1;
+        if (f === 'id') return (a.id - b.id) * dir;
+        return String(a[f] || '').localeCompare(String(b[f] || ''), 'da') * dir;
+      });
+
+      const sortIcon = (field) => {
+        if (state.tableSort.field !== field) return '<span class="text-slate-300 ml-1">↕</span>';
+        return state.tableSort.asc ? '<span class="text-slate-900 ml-1">↑</span>' : '<span class="text-slate-900 ml-1">↓</span>';
+      };
+
+      const html = `
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-900 text-white text-[11px] font-bold uppercase tracking-wider">
+                  <th onclick="sortTable('id')" class="py-3.5 px-4 cursor-pointer select-none whitespace-nowrap"># ${sortIcon('id')}</th>
+                  <th onclick="sortTable('ejendom')" class="py-3.5 px-4 cursor-pointer select-none whitespace-nowrap">Ejendom ${sortIcon('ejendom')}</th>
+                  <th onclick="sortTable('opgave')" class="py-3.5 px-4 cursor-pointer select-none">Opgave ${sortIcon('opgave')}</th>
+                  <th onclick="sortTable('fag')" class="py-3.5 px-4 cursor-pointer select-none whitespace-nowrap">Fagområde ${sortIcon('fag')}</th>
+                  <th onclick="sortTable('status')" class="py-3.5 px-4 cursor-pointer select-none whitespace-nowrap">Status ${sortIcon('status')}</th>
+                  <th onclick="sortTable('startDato')" class="py-3.5 px-4 cursor-pointer select-none whitespace-nowrap">Start / Slut ${sortIcon('startDato')}</th>
+                  <th class="py-3.5 px-4">Note / Tilbud</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 text-xs">
+                ${sorted.map(task => `
+                  <tr onclick="openTaskModal(${task.id})" class="hover:bg-slate-50 transition cursor-pointer">
+                    <td class="py-3 px-4 font-mono text-slate-400 font-semibold whitespace-nowrap">${task.id}</td>
+                    <td class="py-3 px-4 font-bold text-slate-800 whitespace-nowrap">${escapeHtml(task.ejendom)}</td>
+                    <td class="py-3 px-4 font-medium text-slate-900 min-w-[240px] max-w-md">${escapeHtml(task.opgave)}</td>
+                    <td class="py-3 px-4 whitespace-nowrap">${getFagBadge(task.fag)}</td>
+                    <td class="py-3 px-4 whitespace-nowrap" onclick="event.stopPropagation()">
+                      <select
+                        onchange="setTaskStatus(${task.id}, this.value)"
+                        class="px-2.5 py-1 rounded-lg text-xs font-bold border focus:outline-none ${
+                          task.status === 'OK'
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : task.status === 'I gang / Afventer'
+                              ? 'bg-sky-50 text-sky-700 border-sky-200'
+                              : 'bg-amber-50 text-amber-800 border-amber-200'
+                        }"
+                      >
+                        <option value="TODO" ${task.status === 'TODO' ? 'selected' : ''}>TODO</option>
+                        <option value="I gang / Afventer" ${task.status === 'I gang / Afventer' ? 'selected' : ''}>I gang / Afventer</option>
+                        <option value="OK" ${task.status === 'OK' ? 'selected' : ''}>OK</option>
+                      </select>
+                    </td>
+                    <td class="py-3 px-4 text-slate-500 whitespace-nowrap font-mono text-[11px]">
+                      ${task.startDato ? formatDateDA(task.startDato) : '—'}<br/>
+                      ${task.slutDato ? formatDateDA(task.slutDato) : ''}
+                    </td>
+                    <td class="py-3 px-4 text-slate-600 min-w-[200px] max-w-sm">
+                      ${hasTilbud(task) ? `<span class="inline-block mr-1 px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200 font-bold text-[10px]">Tilbud</span>` : ''}
+                      ${formatNoteHtml(task.note)}
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      container.innerHTML = html;
+    }
+
+    function updatePrintHeader(filtered) {
+      const now = new Date();
+      document.getElementById('print-date').textContent = `Udskrevet: ${now.toLocaleDateString('da-DK')}`;
+      const ok = filtered.filter(t => t.status === 'OK').length;
+      document.getElementById('print-stats').textContent = `Viser ${filtered.length} opgaver (${ok} OK / ${filtered.length - ok} åbne)`;
+      document.getElementById('print-subtitle').textContent = state.ejendom === 'ALL'
+        ? 'Alle ejendomme (Kongensgade 58, Jernbanegade 17, Junggrensvej 4)'
+        : `Ejendom: ${state.ejendom}`;
+    }
+
+    // =========================================================================
+    // 6. INTERACTIONS & ACTIONS
+    // =========================================================================
+    function selectPropertyFilter(ejendom) {
+      state.ejendom = ejendom;
+      renderAll();
+    }
+
+    function toggleQuickFilter(type) {
+      if (type === 'tilbud') state.onlyTilbud = !state.onlyTilbud;
+      if (type === 'noter') state.onlyNoter = !state.onlyNoter;
+      renderAll();
+    }
+
+    function clearSearch() {
+      state.search = '';
+      document.getElementById('search-input').value = '';
+      renderAll();
+    }
+
+    function resetFilters() {
+      state.search = '';
+      state.ejendom = 'ALL';
+      state.fag = 'ALL';
+      state.status = 'ALL';
+      state.onlyTilbud = false;
+      state.onlyNoter = false;
+      document.getElementById('search-input').value = '';
+      renderAll();
+    }
+
+    function setViewMode(mode) {
+      state.viewMode = mode;
+      ['grouped', 'kanban', 'table'].forEach(m => {
+        const btn = document.getElementById(`view-btn-${m}`);
+        if (m === mode) {
+          btn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-slate-900 shadow-sm';
+        } else {
+          btn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900';
+        }
+      });
+      renderAll();
+    }
+
+    function togglePropertyCollapse(ejendom) {
+      state.collapsedProperties[ejendom] = !state.collapsedProperties[ejendom];
+      renderAll();
+    }
+
+    function sortTable(field) {
+      if (state.tableSort.field === field) {
+        state.tableSort.asc = !state.tableSort.asc;
+      } else {
+        state.tableSort.field = field;
+        state.tableSort.asc = true;
+      }
+      renderAll();
+    }
+
+    function cycleTaskStatus(id) {
+      const task = state.tasks.find(t => t.id === id);
+      if (!task) return;
+      const order = ['TODO', 'I gang / Afventer', 'OK'];
+      const next = order[(order.indexOf(task.status) + 1) % order.length];
+      setTaskStatus(id, next);
+    }
+
+    function setTaskStatus(id, newStatus) {
+      const task = state.tasks.find(t => t.id === id);
+      if (!task) return;
+      task.status = newStatus;
+      if (newStatus === 'OK' && !task.slutDato) {
+        task.slutDato = new Date().toISOString().split('T')[0];
+      }
+      saveTasksToStorage();
+      renderAll();
+      showToast(`Opgave #${id} opdateret til "${newStatus}"`);
+    }
+
+    // Drag & Drop handlers for Kanban
+    let draggedTaskId = null;
+    function handleDragStart(e, id) {
+      draggedTaskId = id;
+      e.dataTransfer.effectAllowed = 'move';
+    }
+    function handleDragOver(e) {
+      e.preventDefault();
+      e.currentTarget.classList.add('drag-over');
+    }
+    function handleDragLeave(e) {
+      e.currentTarget.classList.remove('drag-over');
+    }
+    function handleDrop(e, targetStatus) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('drag-over');
+      if (draggedTaskId !== null) {
+        setTaskStatus(draggedTaskId, targetStatus);
+        draggedTaskId = null;
+      }
+    }
+
+    // =========================================================================
+    // 7. MODAL CRUD OPERATIONS
+    // =========================================================================
+    function openTaskModal(id = null, defaultEjendom = '') {
+      const modal = document.getElementById('task-modal');
+      const title = document.getElementById('modal-title');
+      const deleteBtn = document.getElementById('delete-task-btn');
+
+      if (id !== null) {
+        const task = state.tasks.find(t => t.id === id);
+        if (!task) return;
+        title.textContent = `Rediger opgave #${task.id}`;
+        document.getElementById('task-id').value = task.id;
+        document.getElementById('task-ejendom').value = task.ejendom;
+        document.getElementById('task-opgave').value = task.opgave;
+        document.getElementById('task-fag').value = task.fag;
+        document.getElementById('task-status').value = task.status;
+        document.getElementById('task-start').value = task.startDato || '';
+        document.getElementById('task-slut').value = task.slutDato || '';
+        document.getElementById('task-note').value = task.note || '';
+        deleteBtn.classList.remove('hidden');
+      } else {
+        title.textContent = 'Opret ny opgave';
+        document.getElementById('task-form').reset();
+        document.getElementById('task-id').value = '';
+        document.getElementById('task-ejendom').value = defaultEjendom || (state.ejendom !== 'ALL' ? state.ejendom : 'Junggrensvej 4');
+        document.getElementById('task-fag').value = 'PW';
+        document.getElementById('task-status').value = 'TODO';
+        deleteBtn.classList.add('hidden');
+      }
+
+      modal.classList.remove('hidden');
+    }
+
+    function closeTaskModal() {
+      document.getElementById('task-modal').classList.add('hidden');
+    }
+
+    function insertTilbudTag() {
+      const noteEl = document.getElementById('task-note');
+      if (!noteEl.value.toLowerCase().includes('tilbud på opgaven')) {
+        noteEl.value = noteEl.value.trim()
+          ? `${noteEl.value.trim()} | Tilbud på opgaven`
+          : 'Tilbud på opgaven';
+      }
+    }
+
+    function saveTask(e) {
+      e.preventDefault();
+      const idVal = document.getElementById('task-id').value;
+      const payload = {
+        ejendom: document.getElementById('task-ejendom').value.trim(),
+        opgave: document.getElementById('task-opgave').value.trim(),
+        fag: document.getElementById('task-fag').value.trim(),
+        status: document.getElementById('task-status').value,
+        startDato: document.getElementById('task-start').value,
+        slutDato: document.getElementById('task-slut').value,
+        note: document.getElementById('task-note').value.trim()
+      };
+
+      if (idVal) {
+        const id = parseInt(idVal, 10);
+        const idx = state.tasks.findIndex(t => t.id === id);
+        if (idx !== -1) {
+          state.tasks[idx] = { ...state.tasks[idx], ...payload };
+          showToast(`Opgave #${id} blev gemt`);
+        }
+      } else {
+        const maxId = state.tasks.reduce((max, t) => Math.max(max, t.id), 0);
+        state.tasks.push({ id: maxId + 1, ...payload });
+        showToast(`Ny opgave #${maxId + 1} oprettet under ${payload.ejendom}`);
+      }
+
+      saveTasksToStorage();
+      closeTaskModal();
+      renderAll();
+    }
+
+    function deleteCurrentTask() {
+      const id = parseInt(document.getElementById('task-id').value, 10);
+      if (!id) return;
+      openConfirmModal(
+        'Slet opgave',
+        `Er du sikker på, at du vil slette opgave #${id}? Handlingen kan ikke fortrydes.`,
+        () => {
+          state.tasks = state.tasks.filter(t => t.id !== id);
+          saveTasksToStorage();
+          closeTaskModal();
+          renderAll();
+          showToast(`Opgave #${id} er slettet`);
+        }
+      );
+    }
+
+    function resetToOriginalData() {
+      openConfirmModal(
+        'Nulstil til original Excel-data',
+        'Vil du gendanne de oprindelige 48 opgaver fra Opgaver_PWI_Ejendomme_med_filter_V3.xlsx? Eventuelle lokale ændringer overskrives.',
+        () => {
+          state.tasks = JSON.parse(JSON.stringify(INITIAL_TASKS));
+          saveTasksToStorage();
+          resetFilters();
+          showToast('Gendannet til originale 48 Excel-opgaver');
+        }
+      );
+    }
+
+    // Custom Confirm Dialog Logic
+    let pendingConfirmCallback = null;
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      pendingConfirmCallback = onConfirm;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+    function closeConfirmModal() {
+      document.getElementById('confirm-modal').classList.add('hidden');
+      pendingConfirmCallback = null;
+    }
+    document.getElementById('confirm-action-btn').addEventListener('click', () => {
+      if (pendingConfirmCallback) pendingConfirmCallback();
+      closeConfirmModal();
+    });
+
+    // =========================================================================
+    // 8. EXCEL (.XLSX / .CSV) IMPORT & EXPORT VIA SHEETJS
+    // =========================================================================
+    document.getElementById('excel-upload').addEventListener('change', function (e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (evt) {
+        try {
+          const data = new Uint8Array(evt.target.result);
+          const workbook = XLSX.read(data, { type: 'array', cellDates: true });
+          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '' });
+
+          const parsedTasks = parsePwiExcelRows(rows);
+          if (parsedTasks.length === 0) {
+            showToast('Kunne ikke finde gyldige opgaver i filen.', 'error');
+            return;
+          }
+
+          state.tasks = parsedTasks;
+          saveTasksToStorage();
+          resetFilters();
+          showToast(`Importerede ${parsedTasks.length} opgaver fra ${file.name}`);
+        } catch (err) {
+          console.error(err);
+          showToast('Fejl ved læsning af Excel-filen.', 'error');
+        } finally {
+          e.target.value = '';
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    });
+
+    // Parser der både forstår PWI-ejendomssektioner og flade tabeller
+    function parsePwiExcelRows(rows) {
+      const result = [];
+      let currentEjendom = 'Generelt';
+      let idCounter = 1;
+
+      const formatExcelDate = (val) => {
+        if (!val) return '';
+        if (val instanceof Date && !isNaN(val)) {
+          return val.toISOString().split('T')[0];
+        }
+        const s = String(val).trim();
+        if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+        const dmy = s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
+        if (dmy) {
+          return `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
+        }
+        return '';
+      };
+
+      rows.forEach((row) => {
+        const clean = row.map(c => (c === null || c === undefined) ? '' : String(c).trim());
+        const nonEmpty = clean.filter(c => c !== '');
+        if (nonEmpty.length === 0) return;
+
+        // Spring tabeloverskrifter over
+        const joinedLower = clean.join(' ').toLowerCase();
+        if (joinedLower.includes('opgave') && (joinedLower.includes('status') || joinedLower.includes('fag'))) {
+          return;
+        }
+
+        // Hvis rækken kun har 1 udfyldt celle og ingen status, er det en ejendomsoverskrift (f.eks. "Kongensgade 58")
+        if (nonEmpty.length === 1 && nonEmpty[0].length < 60) {
+          currentEjendom = nonEmpty[0];
+          return;
+        }
+
+        // Ellers parser vi opgaverække (understøtter både flad eksport-tabel og PWI-ark)
+        let ejendom = currentEjendom;
+        let opgave = '';
+        let fag = 'PW';
+        let status = 'TODO';
+        let startDato = '';
+        let slutDato = '';
+        let note = '';
+
+        // Tjek om kolonne 0 er et ID eller Ejendomsnavn (fra vores egen .xlsx eksport)
+        if (clean.length >= 6 && ['OK', 'TODO', 'I gang / Afventer'].includes(clean[4])) {
+          ejendom = clean[1] || currentEjendom;
+          opgave = clean[2];
+          fag = clean[3] || 'PW';
+          status = clean[4];
+          startDato = formatExcelDate(row[5]);
+          slutDato = formatExcelDate(row[6]);
+          note = clean[7] || '';
+        } else {
+          // Standard PWI Excel-struktur: [Opgave, Fag, Status, Start, Slut, Note]
+          opgave = clean[0] || clean[1];
+          fag = clean[1] || 'PW';
+          const rawStatus = (clean[2] || '').toUpperCase();
+          if (rawStatus === 'OK') status = 'OK';
+          else if (rawStatus.includes('GANG') || rawStatus.includes('AFVENTER')) status = 'I gang / Afventer';
+          else status = 'TODO';
+          startDato = formatExcelDate(row[3]);
+          slutDato = formatExcelDate(row[4]);
+          note = clean[5] || '';
+        }
+
+        if (opgave) {
+          result.push({
+            id: idCounter++,
+            ejendom,
+            opgave,
+            fag,
+            status,
+            startDato,
+            slutDato,
+            note
+          });
+        }
+      });
+
+      return result;
+    }
+
+    function exportToExcel() {
+      try {
+        const wb = buildPwiExcelWorkbook();
+        const dateStamp = new Date().toISOString().split('T')[0];
+        XLSX.writeFile(wb, `Opgaver_PWI_Ejendomme_${dateStamp}.xlsx`);
+        showToast('Excel-fil (.xlsx) er downloadet i PWI-format');
+      } catch (e) {
+        console.error(e);
+        showToast('Kunne ikke eksportere Excel-fil', 'error');
+      }
+    }
+
+    // =========================================================================
+    // 9. EVENT LISTENERS & INITIALIZATION
+    // =========================================================================
+    document.getElementById('search-input').addEventListener('input', (e) => {
+      state.search = e.target.value;
+      renderAll();
+    });
+
+    document.getElementById('filter-ejendom').addEventListener('change', (e) => {
+      state.ejendom = e.target.value;
+      renderAll();
+    });
+
+    document.getElementById('filter-fag').addEventListener('change', (e) => {
+      state.fag = e.target.value;
+      renderAll();
+    });
+
+    document.getElementById('filter-status').addEventListener('change', (e) => {
+      state.status = e.target.value;
+      renderAll();
+    });
+
+    // Luk modaler med Escape
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeTaskModal();
+        closeConfirmModal();
+        closeMapExcelModal();
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadTasks();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
