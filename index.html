@@ -489,7 +489,7 @@
                   <span class="px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-white text-emerald-800 border border-emerald-200">./Opgaver_PWI_Ejendomme.xlsx</span>
                 </div>
                 <p class="text-xs text-slate-600 mt-1 leading-relaxed">
-                  Leder automatisk efter <code class="font-mono bg-white px-1 py-0.5 rounded border border-slate-200">./Opgaver_PWI_Ejendomme.xlsx</code> i samme mappe som webappen er hostet fra, indlæser filen og gemmer løbende ændringer tilbage til Python-serveren via <code class="font-mono">POST ./save-excel</code> (med backup og fejlbesked hvis filen er åben i Excel).
+                  Leder automatisk efter <code class="font-mono bg-white px-1 py-0.5 rounded border border-slate-200">./Opgaver_PWI_Ejendomme.xlsx</code> på den lokale Python-server. Når appen hostes på GitHub Pages, bruges <code class="font-mono">http://127.0.0.1:8080</code> i stedet for at sende POST/PUT til GitHub Pages (med backup hvis filen er åben i Excel).
                 </p>
               </div>
             </div>
@@ -681,7 +681,18 @@ echo json_encode(['ok' =&gt; $saved !== false, 'bytes' =&gt; $saved]);</pre>
     ];
 
     const STORAGE_KEY = 'pwi_ejendomme_opgaver_2026_v2';
-    const SERVER_EXCEL_PATH = './Opgaver_PWI_Ejendomme.xlsx';
+    const isLocalPage = ['localhost', '127.0.0.1', '::1'].includes(window.location.hostname);
+    const SERVER_BASE_URL = window.PWI_SERVER_URL ||
+      (isLocalPage ? window.location.origin : 'http://127.0.0.1:8080');
+    const SERVER_EXCEL_URL = SERVER_BASE_URL + '/Opgaver_PWI_Ejendomme.xlsx';
+
+    function getServerSaveEndpoints() {
+      return [
+        { url: SERVER_BASE_URL + '/save-excel', method: 'POST' },
+        { url: SERVER_BASE_URL + '/save-excel.php', method: 'POST' },
+        { url: SERVER_EXCEL_URL, method: 'PUT' }
+      ];
+    }
 
     // =========================================================================
     // 2. APPLICATION STATE
@@ -780,7 +791,7 @@ echo json_encode(['ok' =&gt; $saved !== false, 'bytes' =&gt; $saved]);</pre>
       try {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 2500);
-        const res = await fetch(SERVER_EXCEL_PATH + '?t=' + Date.now(), {
+        const res = await fetch(SERVER_EXCEL_URL + '?t=' + Date.now(), {
           cache: 'no-store',
           signal: controller.signal
         });
@@ -814,7 +825,7 @@ echo json_encode(['ok' =&gt; $saved !== false, 'bytes' =&gt; $saved]);</pre>
       }
 
       try {
-        const res = await fetch(SERVER_EXCEL_PATH + '?t=' + Date.now(), { cache: 'no-store' });
+        const res = await fetch(SERVER_EXCEL_URL + '?t=' + Date.now(), { cache: 'no-store' });
         if (!res.ok) {
           showToast('Fandt ikke ./Opgaver_PWI_Ejendomme.xlsx i samme mappe på serveren (HTTP ' + res.status + ')', 'error');
           return;
@@ -930,32 +941,33 @@ echo json_encode(['ok' =&gt; $saved !== false, 'bytes' =&gt; $saved]);</pre>
       }
 
       if (mappingMode === 'server') {
-        // Prioritér ./save-excel (Python server.py) først, derefter PHP og PUT
-        const endpoints = [
-          { url: './save-excel', method: 'POST' },
-          { url: './save-excel.php', method: 'POST' },
-          { url: SERVER_EXCEL_PATH, method: 'PUT' }
-        ];
+        // Brug den lokale Python-server, også når appen selv hostes på GitHub Pages.
+        // Relativ /save-excel må aldrig kaldes på github.io, da GitHub Pages afviser POST/PUT.
+        const endpoints = getServerSaveEndpoints();
 
         let savedSuccess = false;
         let serverErrorMsg = '';
-        for (const ep of endpoints) {
-          try {
-            const res = await fetch(ep.url, {
-              method: ep.method,
-              headers: { 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' },
-              body: blob
-            });
-            if (res.ok) {
-              savedSuccess = true;
-              break;
-            } else {
-              try {
-                const errJson = await res.json();
-                if (errJson && errJson.error) serverErrorMsg = errJson.error;
-              } catch (parseErr) {}
-            }
-          } catch (e) {}
+        if (!isLocalPage && window.location.protocol === 'https:') {
+          serverErrorMsg = 'GitHub Pages bruger HTTPS. Åbn http://127.0.0.1:8080 for at gemme i Excel-filen lokalt.';
+        } else {
+          for (const ep of endpoints) {
+            try {
+              const res = await fetch(ep.url, {
+                method: ep.method,
+                headers: { 'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' },
+                body: blob
+              });
+              if (res.ok) {
+                savedSuccess = true;
+                break;
+              } else {
+                try {
+                  const errJson = await res.json();
+                  if (errJson && errJson.error) serverErrorMsg = errJson.error;
+                } catch (parseErr) {}
+              }
+            } catch (e) {}
+          }
         }
 
         const nowStr = new Date().toLocaleTimeString('da-DK', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -963,7 +975,11 @@ echo json_encode(['ok' =&gt; $saved !== false, 'bytes' =&gt; $saved]);</pre>
           document.getElementById('mapped-last-saved').textContent = '• Gemt på server kl. ' + nowStr;
           if (showNotification) showToast('Gemt direkte i Opgaver_PWI_Ejendomme.xlsx på serveren');
         } else {
-          const reason = serverErrorMsg || 'Serveren afviste skrivning (kør python3 server.py i mappen)';
+          const reason = serverErrorMsg || (
+            !isLocalPage
+              ? 'Lokal Excel-server svarer ikke på http://127.0.0.1:8080 (start python3 server.py)'
+              : 'Serveren afviste skrivning (kør python3 server.py i mappen)'
+          );
           document.getElementById('mapped-last-saved').textContent = '• Fejl: ' + reason;
           if (showNotification) {
             showToast(reason, 'error');
