@@ -280,7 +280,17 @@
 
       <!-- Hurtigfilter & 3 Visningsfaner -->
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pt-2 border-t border-slate-100">
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <!-- Status-chips -->
+          <div id="status-chips" class="inline-flex flex-wrap items-center gap-1.5">
+            <button type="button" data-status-chip="ALL" onclick="setStatusChip('ALL')" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border border-slate-900 bg-slate-900 text-white transition">Alle</button>
+            <button type="button" data-status-chip="TODO" onclick="setStatusChip('TODO')" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 bg-white text-slate-600 hover:bg-amber-50 hover:text-amber-800 transition">TODO</button>
+            <button type="button" data-status-chip="I gang / Afventer" onclick="setStatusChip('I gang / Afventer')" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 bg-white text-slate-600 hover:bg-sky-50 hover:text-sky-800 transition">I gang / Afventer</button>
+            <button type="button" data-status-chip="OK" onclick="setStatusChip('OK')" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 bg-white text-slate-600 hover:bg-emerald-50 hover:text-emerald-800 transition">OK</button>
+          </div>
+
+          <span class="hidden sm:inline-block h-4 w-px bg-slate-200 mx-1"></span>
+
           <button id="toggle-tilbud-afventer" onclick="toggleQuickFilter('tilbudAfventer')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition">
             <span class="w-2 h-2 rounded-full bg-purple-500"></span>
             <span>Kun tilbud / afventer</span>
@@ -461,7 +471,7 @@
             Mapningsmuligheder
           </button>
           <button id="map-tab-btn-setup" onclick="switchMapModalTab('setup')" class="px-3.5 py-2 text-xs font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition">
-            Server-opsætning (PHP / Node.js)
+            Server-opsætning (Python / PHP)
           </button>
         </div>
 
@@ -475,11 +485,11 @@
               </div>
               <div class="flex-1 min-w-0">
                 <div class="flex flex-wrap items-center gap-2">
-                  <h4 class="text-sm font-bold text-slate-900">1. Server mapning</h4>
+                  <h4 class="text-sm font-bold text-slate-900">1. Server mapning (Python server.py / PHP)</h4>
                   <span class="px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-white text-emerald-800 border border-emerald-200">./Opgaver_PWI_Ejendomme.xlsx</span>
                 </div>
                 <p class="text-xs text-slate-600 mt-1 leading-relaxed">
-                  Leder automatisk efter <code class="font-mono bg-white px-1 py-0.5 rounded border border-slate-200">./Opgaver_PWI_Ejendomme.xlsx</code> i samme mappe som webappen er hostet fra, indlæser filen og gemmer løbende ændringer tilbage til serveren via <code class="font-mono">./save-excel.php</code>, <code class="font-mono">./save-excel</code> eller <code class="font-mono">PUT ./Opgaver_PWI_Ejendomme.xlsx</code>.
+                  Leder automatisk efter <code class="font-mono bg-white px-1 py-0.5 rounded border border-slate-200">./Opgaver_PWI_Ejendomme.xlsx</code> i samme mappe som webappen er hostet fra, indlæser filen og gemmer løbende ændringer tilbage til Python-serveren via <code class="font-mono">POST ./save-excel</code> (med backup og fejlbesked hvis filen er åben i Excel).
                 </p>
               </div>
             </div>
@@ -490,7 +500,7 @@
               </button>
               <button onclick="switchMapModalTab('setup')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 transition">
                 <i data-lucide="code" class="w-3.5 h-3.5"></i>
-                <span>Vis PHP / Node.js server-script</span>
+                <span>Vis Python server.py / PHP-script</span>
               </button>
             </div>
           </div>
@@ -498,96 +508,96 @@
           <!-- Valg 2: Vælg / Opret Excel-fil på drev (Chrome/Edge) -->
           <div class="p-4 rounded-xl border-2 border-slate-200 hover:border-sky-400 transition space-y-3">
             <div class="flex items-start gap-3.5">
-              <div class="w-10 h-10 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
-                <i data-lucide="hard-drive" class="w-5 h-5"></i>
-              </div>
-              <div class="flex-1 min-w-0">
-                <h4 class="text-sm font-bold text-slate-900">2. Vælg / Opret Excel-fil på drev (Chrome / Edge)</h4>
-                <p class="text-xs text-slate-600 mt-1 leading-relaxed">
-                  Map direkte til en <code class="font-mono bg-slate-100 px-1 py-0.5 rounded">.xlsx</code>-fil på et netværksdrev (f.eks. <code class="font-mono">Z:\Ejendomme\</code>), lokal disk eller synkroniseret OneDrive/SharePoint. Enhver ændring overskriver Excel-filen direkte i ark <code class="font-mono">2026</code> med ejendomsoverskrifter.
-                </p>
-              </div>
-            </div>
-            <div class="flex flex-wrap items-center gap-2 pl-0 sm:pl-13">
-              <button onclick="connectExistingExcelFile()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-white bg-slate-900 hover:bg-slate-800 transition">
-                <i data-lucide="folder-open" class="w-3.5 h-3.5"></i>
-                <span>Vælg eksisterende .xlsx-fil</span>
-              </button>
-              <button onclick="createAndMapNewExcelFile()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-800 bg-sky-50 hover:bg-sky-100 border border-sky-200 transition">
-                <i data-lucide="file-plus" class="w-3.5 h-3.5 text-sky-700"></i>
-                <span>Opret ny mappet .xlsx-fil</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Info-boks hvis File System Access API er begrænset i nuværende kontekst -->
-          <div id="fs-api-fallback-box" class="hidden rounded-xl bg-amber-50 border border-amber-200 p-3.5 text-xs text-amber-950 space-y-2">
-            <p class="font-bold">Bemærk om lokal fil-mapping i browseren:</p>
-            <p class="text-amber-900 leading-relaxed">
-              Direkte drev-mapping kræver, at HTML-filen åbnes direkte i <strong>Google Chrome</strong> eller <strong>Microsoft Edge</strong> (uden for et preview-vindue). Du kan hente den færdige HTML-fil herunder og lægge den på jeres server eller PC:
-            </p>
-            <button onclick="downloadStandaloneAppHtml()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 transition">
-              <i data-lucide="download" class="w-3.5 h-3.5"></i>
-              <span>Download index.html til server / PC</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Tab 2: Server-opsætning (PHP / Node.js) -->
+        <!-- Tab 2: Server-opsætning (Python / PHP) -->
         <div id="map-tab-setup" class="hidden p-6 space-y-4 max-h-[70vh] overflow-y-auto">
           <p class="text-xs text-slate-600 leading-relaxed">
-            Læg <code class="font-mono bg-slate-100 px-1 py-0.5 rounded">index.html</code> og <code class="font-mono bg-slate-100 px-1 py-0.5 rounded">Opgaver_PWI_Ejendomme.xlsx</code> i samme mappe på jeres webserver. For at browseren må overskrive Excel-filen på serveren automatisk, lægges ét af nedenstående små scripts i samme mappe:
+            Læg <code class="font-mono bg-slate-100 px-1 py-0.5 rounded">index.html</code>, <code class="font-mono bg-slate-100 px-1 py-0.5 rounded">Opgaver_PWI_Ejendomme.xlsx</code> og <code class="font-mono bg-slate-100 px-1 py-0.5 rounded">server.py</code> i samme mappe på serveren og start med <code class="font-mono bg-slate-100 px-1 py-0.5 rounded">python3 server.py</code>:
           </p>
+
+          <!-- Python Script -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-900">Anbefalet: Python server (<code class="font-mono text-emerald-700">server.py</code>)</span>
+              <button onclick="copySetupSnippet('python-snippet')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 transition">
+                <i data-lucide="copy" class="w-3 h-3"></i>
+                <span>Kopiér Python-kode</span>
+              </button>
+            </div>
+            <pre id="python-snippet" class="p-3 rounded-xl bg-slate-900 text-emerald-300 text-[11px] font-mono overflow-x-auto leading-relaxed">#!/usr/bin/env python3
+import http.server, socketserver, os, shutil, json
+
+PORT = 8080
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+EXCEL_FILE = os.path.join(BASE_DIR, "Opgaver_PWI_Ejendomme.xlsx")
+BACKUP_FILE = os.path.join(BASE_DIR, "Opgaver_PWI_Ejendomme.backup.xlsx")
+
+class PWIHandler(http.server.SimpleHTTPRequestHandler):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, directory=BASE_DIR, **kwargs)
+    def end_headers(self):
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        super().end_headers()
+    def do_OPTIONS(self):
+        self.send_response(204); self.end_headers()
+    def _save_excel(self):
+        try:
+            length = int(self.headers.get("Content-Length", 0))
+            body = self.rfile.read(length)
+            if length &lt; 100 or not body.startswith(b"PK"):
+                return self._json(400, {"ok": False, "error": "Ugyldig Excel-fil"})
+            if os.path.exists(EXCEL_FILE):
+                shutil.copy2(EXCEL_FILE, BACKUP_FILE)
+            tmp = EXCEL_FILE + ".tmp"
+            with open(tmp, "wb") as f: f.write(body)
+            os.replace(tmp, EXCEL_FILE)
+            print(f"[GEMT] {EXCEL_FILE} ({len(body)} bytes)")
+            self._json(200, {"ok": True, "bytes": len(body)})
+        except PermissionError:
+            self._json(500, {"ok": False, "error": "Adgang nægtet – luk filen i Excel først"})
+        except Exception as e:
+            self._json(500, {"ok": False, "error": str(e)})
+    def do_POST(self):
+        if self.path.split("?")[0] in ("/save-excel", "/save-excel.php"): self._save_excel()
+        else: self._json(404, {"ok": False, "error": "Ukendt endpoint"})
+    def do_PUT(self):
+        if self.path.split("?")[0] in ("/Opgaver_PWI_Ejendomme.xlsx", "/save-excel"): self._save_excel()
+        else: self._json(404, {"ok": False, "error": "Ukendt endpoint"})
+    def _json(self, code, data):
+        raw = json.dumps(data, ensure_ascii=False).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(raw)))
+        self.end_headers(); self.wfile.write(raw)
+
+class Server(socketserver.TCPServer): allow_reuse_address = True
+if __name__ == "__main__":
+    print(f"Kører på http://0.0.0.0:{PORT}")
+    Server(("0.0.0.0", PORT), PWIHandler).serve_forever()</pre>
+          </div>
 
           <!-- PHP Script -->
           <div class="space-y-1.5">
             <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-slate-900">Mulighed A: PHP-webhotel / Apache / Nginx (<code class="font-mono text-emerald-700">save-excel.php</code>)</span>
+              <span class="text-xs font-bold text-slate-900">Alternativ: PHP-webhotel (<code class="font-mono text-sky-700">save-excel.php</code>)</span>
               <button onclick="copySetupSnippet('php-snippet')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 transition">
                 <i data-lucide="copy" class="w-3 h-3"></i>
                 <span>Kopiér PHP-kode</span>
               </button>
             </div>
-            <pre id="php-snippet" class="p-3 rounded-xl bg-slate-900 text-emerald-300 text-[11px] font-mono overflow-x-auto leading-relaxed">&lt;?php
-// Gem som save-excel.php i samme mappe som index.html og Opgaver_PWI_Ejendomme.xlsx
+            <pre id="php-snippet" class="p-3 rounded-xl bg-slate-900 text-sky-300 text-[11px] font-mono overflow-x-auto leading-relaxed">&lt;?php
 header('Content-Type: application/json; charset=utf-8');
 $raw = file_get_contents('php://input');
-if (!$raw || strlen($raw) &lt; 100) {
+if (!$raw || substr($raw, 0, 2) !== 'PK') {
   http_response_code(400);
-  echo json_encode(['ok' =&gt; false, 'error' =&gt; 'Ingen Excel-data modtaget']);
-  exit;
+  echo json_encode(['ok' =&gt; false, 'error' =&gt; 'Ugyldig Excel-data']); exit;
 }
 $target = __DIR__ . '/Opgaver_PWI_Ejendomme.xlsx';
+if (file_exists($target)) @copy($target, __DIR__ . '/Opgaver_PWI_Ejendomme.backup.xlsx');
 $saved = file_put_contents($target, $raw, LOCK_EX);
 echo json_encode(['ok' =&gt; $saved !== false, 'bytes' =&gt; $saved]);</pre>
-          </div>
-
-          <!-- Node.js Script -->
-          <div class="space-y-1.5">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-slate-900">Mulighed B: Node.js server (<code class="font-mono text-sky-700">server.js</code>)</span>
-              <button onclick="copySetupSnippet('node-snippet')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 transition">
-                <i data-lucide="copy" class="w-3 h-3"></i>
-                <span>Kopiér Node.js-kode</span>
-              </button>
-            </div>
-            <pre id="node-snippet" class="p-3 rounded-xl bg-slate-900 text-sky-300 text-[11px] font-mono overflow-x-auto leading-relaxed">const http = require('http'), fs = require('fs'), path = require('path');
-http.createServer((req, res) =&gt; {
-  if (req.method === 'POST' &amp;&amp; req.url === '/save-excel') {
-    const chunks = [];
-    req.on('data', c =&gt; chunks.push(c));
-    req.on('end', () =&gt; {
-      fs.writeFileSync(path.join(__dirname, 'Opgaver_PWI_Ejendomme.xlsx'), Buffer.concat(chunks));
-      res.writeHead(200, {'Content-Type': 'application/json'});
-      res.end('{"ok":true}');
-    });
-  } else {
-    const f = req.url === '/' ? 'index.html' : req.url.slice(1);
-    const p = path.join(__dirname, f);
-    if (fs.existsSync(p)) fs.createReadStream(p).pipe(res);
-    else { res.writeHead(404); res.end(); }
-  }
-}).listen(8080, () =&gt; console.log('Kører på http://localhost:8080'));</pre>
           </div>
         </div>
 
@@ -920,13 +930,15 @@ http.createServer((req, res) =&gt; {
       }
 
       if (mappingMode === 'server') {
+        // Prioritér ./save-excel (Python server.py) først, derefter PHP og PUT
         const endpoints = [
-          { url: './save-excel.php', method: 'POST' },
           { url: './save-excel', method: 'POST' },
+          { url: './save-excel.php', method: 'POST' },
           { url: SERVER_EXCEL_PATH, method: 'PUT' }
         ];
 
         let savedSuccess = false;
+        let serverErrorMsg = '';
         for (const ep of endpoints) {
           try {
             const res = await fetch(ep.url, {
@@ -937,6 +949,11 @@ http.createServer((req, res) =&gt; {
             if (res.ok) {
               savedSuccess = true;
               break;
+            } else {
+              try {
+                const errJson = await res.json();
+                if (errJson && errJson.error) serverErrorMsg = errJson.error;
+              } catch (parseErr) {}
             }
           } catch (e) {}
         }
@@ -944,11 +961,12 @@ http.createServer((req, res) =&gt; {
         const nowStr = new Date().toLocaleTimeString('da-DK', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
         if (savedSuccess) {
           document.getElementById('mapped-last-saved').textContent = '• Gemt på server kl. ' + nowStr;
-          if (showNotification) showToast('Gemt direkte i ./Opgaver_PWI_Ejendomme.xlsx på serveren');
+          if (showNotification) showToast('Gemt direkte i Opgaver_PWI_Ejendomme.xlsx på serveren');
         } else {
-          document.getElementById('mapped-last-saved').textContent = '• Kun læseadgang på server (mangler save-excel.php)';
+          const reason = serverErrorMsg || 'Serveren afviste skrivning (kør python3 server.py i mappen)';
+          document.getElementById('mapped-last-saved').textContent = '• Fejl: ' + reason;
           if (showNotification) {
-            showToast('Serveren afviste skrivning. Tilføj save-excel.php under "Server-opsætning".', 'error');
+            showToast(reason, 'error');
           }
         }
       }
@@ -1392,6 +1410,21 @@ http.createServer((req, res) =&gt; {
       const hasActiveFilters = state.search !== '' || state.ejendom !== 'ALL' || state.fag !== 'ALL' || state.status !== 'ALL' || state.onlyTilbudAfventer;
       resetBtn.classList.toggle('hidden', !hasActiveFilters);
       clearSearchBtn.classList.toggle('hidden', state.search === '');
+
+      document.querySelectorAll('[data-status-chip]').forEach(chip => {
+        const val = chip.getAttribute('data-status-chip');
+        const active = state.status === val;
+        if (active) {
+          chip.className = 'px-2.5 py-1.5 rounded-xl text-xs font-semibold border border-slate-900 bg-slate-900 text-white transition';
+        } else {
+          chip.className = 'px-2.5 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition';
+        }
+      });
+    }
+
+    function setStatusChip(statusVal) {
+      state.status = statusVal;
+      renderAll();
     }
 
     function renderWorkspace(filtered) {
